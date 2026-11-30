@@ -25,8 +25,15 @@
 
   <title>Frantz Coutard | Founder &amp; CEO, Trend Catch Network</title>
   <link rel="canonical" href="https://frantzcoutard.com/" />
-  <link rel="icon" type="image/png" href="/assets/fc-icon.png" />
-  <link rel="apple-touch-icon" href="/assets/fc-icon.png" />
+  <!-- Favicon. Google shows this beside the site name in search results; without a usable one it
+       falls back to a grey globe. Rules it applies: square, a multiple of 48 px (48/96/192 here),
+       one stable address, crawlable by Googlebot, and the homepage itself crawlable. /favicon.ico is
+       also the first place Google and browsers look, so it exists at the site root too. -->
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" type="image/png" href="/assets/favicon-192x192.png" sizes="192x192" />
+  <link rel="icon" type="image/png" href="/assets/favicon-96x96.png" sizes="96x96" />
+  <link rel="icon" type="image/png" href="/assets/favicon-48x48.png" sizes="48x48" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" sizes="180x180" />
 
   <!-- Open Graph / Twitter baseline for crawlers that don't run JS; useSeo sets per-route values at runtime. -->
   <meta property="og:site_name" content="Frantz Coutard" />

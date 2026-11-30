@@ -203,6 +203,24 @@ async function main() {
     warn('article image', 'no article with an absolute BlogPosting image found to test')
   }
 
+  /* 5b. favicon: the icon Google shows beside the site name. A grey globe in search results
+         means Google could not fetch a usable one - so check every address we declare. */
+  {
+    const home = await get(BASE + '/')
+    const declared = [...home.text.matchAll(/<link\s+rel="(?:icon|apple-touch-icon)"[^>]*href="([^"]+)"/gi)].map((m) => m[1])
+    const paths = [...new Set(['/favicon.ico', ...declared])]
+    for (const href of paths) {
+      const u = href.startsWith('http') ? href : BASE + (href.startsWith('/') ? href : '/' + href)
+      const r = await get(u, { binary: true })
+      const ct = r.headers.get('content-type') || ''
+      const path = (() => { try { return new URL(u).pathname } catch { return href } })()
+      const blocked = rules.length && !robotsAllows(rules, path)
+      if (r.status === 200 && /^image\/|icon/i.test(ct) && !blocked) pass('favicon', `${path} -> 200 ${ct}`)
+      else fail('favicon', `${path} -> HTTP ${r.status} ${ct}${blocked ? ' (blocked by robots.txt)' : ''}`)
+    }
+    if (!declared.length) fail('favicon', 'no <link rel="icon"> in the homepage HTML')
+  }
+
   /* 6. a missing article must be a real 404, not a blank 200 */
   const missing = await get(BASE + '/blog/999999')
   ;(missing.status === 404 ? pass : fail)('missing article', `/blog/999999 -> HTTP ${missing.status} (want 404)`)
