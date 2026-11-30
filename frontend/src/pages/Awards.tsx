@@ -218,10 +218,10 @@ export default function Awards() {
           <div className="block__head reveal">
             <div className="section-title"><span className="ln l" /><h2 className="gold-text">Verify the Record</h2><span className="ln r" /></div>
             <p className="sub">
-              The New York State legislative resolution honoring Frantz Coutard is part of the public record.
+              New York State Assembly Resolution K998, adopted March 4, 2026, honors Frantz Coutard. It is part of the public record.
               Read it at the source:{' '}
               <a href="https://www.nysenate.gov/legislation/bills/2025/K998" target="_blank" rel="noopener noreferrer">
-                NY Senate — Legislative Resolution K998
+                NY State Assembly Resolution K998
               </a>.
             </p>
             <p className="sub">

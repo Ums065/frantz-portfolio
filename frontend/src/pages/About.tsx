@@ -46,7 +46,7 @@ export default function About() {
     title: 'About',
     description: 'Faith, family, and purpose - the story of Frantz Coutard, award-winning entrepreneur, technology innovator, and community advocate.',
     image: '/assets/awards/frantz-coutard.webp',
-    imageAlt: 'Frantz Coutard, Founder & CEO of TREND CATCH NETWORK INC.',
+    imageAlt: 'Frantz Coutard, Founder & CEO of Trend Catch Network Inc.',
     /* /about is the one page that is primarily about the person, so it is the one
        page that gets ProfilePage. mainEntity points at the Person node in
        index.html by @id rather than describing him again. */
@@ -229,7 +229,7 @@ export default function About() {
           <img className="sig-line signature-mark reveal d1" src={FRANTZ_SIGNATURE} alt="Frantz Coutard signature" loading="lazy" decoding="async" style={{ width: 'min(100%, 220px)', margin: '8px auto 24px' }} />
           <div className="reveal d2 about-cta">
             <Link className="btn btn--solid" to="/awards">View Awards &amp; Recognition</Link>
-            <a className="btn" href="https://www.nysenate.gov/legislation/bills/2025/K998" target="_blank" rel="noopener noreferrer">NY Legislative Resolution K998 (official record)</a>
+            <a className="btn" href="https://www.nysenate.gov/legislation/bills/2025/K998" target="_blank" rel="noopener noreferrer">NY State Assembly Resolution K998 (official record)</a>
             <Link className="btn" to="/#speaking">Book Frantz to Speak</Link>
           </div>
         </div>

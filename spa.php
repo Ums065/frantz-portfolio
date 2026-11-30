@@ -129,7 +129,7 @@ try {
         '/awards' => ['Awards & Recognition', 'Recognized by community, county, state, federal, and national organizations — from the Queens Chamber (2023) to the Presidential Lifetime Achievement Award and the U.S. Senate.', '/assets/awards/frantz-coutard.webp'],
         '/careers' => ['Careers & Opportunities', 'Open roles across the Frantz Coutard ecosystem and our partner organisations. Apply online — open to applicants 18 and over.', null],
         // 4th element: the exact <title> (no " — Frantz Coutard" suffix). Keep in step with Blog.tsx.
-        '/blog' => ['Blog & News', 'Explore articles and insights on technology, local commerce, entrepreneurship and community impact from Frantz Coutard, Founder & CEO of TREND CATCH NETWORK INC.', null, 'Frantz Coutard | Technology, Entrepreneurship & Community Impact'],
+        '/blog' => ['Blog & News', 'Explore articles and insights on technology, local commerce, entrepreneurship and community impact from Frantz Coutard, Founder & CEO of Trend Catch Network Inc.', null, 'Frantz Coutard | Technology, Entrepreneurship & Community Impact'],
         /* /winners and /donate are real pages (and /winners is in sitemap.php), but
            were missing here — so they answered HTTP 404 to every crawler, which
            tells Google to drop a URL the sitemap was asking it to index. */
@@ -446,7 +446,7 @@ try {
             }
             if ($items !== '') {
                 $rootHtml = '<main><h1>Insights &amp; Stories by Frantz Coutard</h1>'
-                    . '<p>Articles on technology, local commerce, entrepreneurship and community impact from Frantz Coutard, Founder &amp; CEO of TREND CATCH NETWORK INC.</p>'
+                    . '<p>Articles on technology, local commerce, entrepreneurship and community impact from Frantz Coutard, Founder &amp; CEO of Trend Catch Network Inc.</p>'
                     . '<ul>' . $items . '</ul>'
                     . '<nav aria-label="Site"><a href="/">Home</a> · <a href="/about">About Frantz Coutard</a> · <a href="/awards">Awards</a> · <a href="/media">Media</a></nav></main>';
             }

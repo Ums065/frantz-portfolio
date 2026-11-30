@@ -51,6 +51,22 @@ Options -Indexes
   Header always set X-Robots-Tag "noindex, nofollow" env=!FC_PRODUCTION_HOST
 </IfModule>
 
+# STAGING, STEP 2 (do this only after Google has re-crawled the staging pages and dropped
+# them - watch Search Console - because a page that is already locked or redirected can
+# no longer show Google the noindex above). Pick ONE, depending on whether staging is
+# still needed; both are deliberately left switched off until the owner decides:
+#
+#  a) Staging is retired: send every staging URL to the same path on production (301).
+#     Replace staging.example.com with the real staging hostname, then remove the "#".
+#       RewriteCond %{HTTP_HOST} ^staging\.example\.com$ [NC]
+#       RewriteRule ^ https://frantzcoutard.com%{REQUEST_URI} [R=301,L]
+#
+#  b) Staging is still needed: put it behind a password. Easiest in the hosting panel
+#     ("Password protect directory" on the staging site). Do not use robots.txt for this.
+#
+# Production, www and plain-http requests are already redirected to https://frantzcoutard.com
+# by the rules further down.
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
 

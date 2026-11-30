@@ -371,10 +371,10 @@ export default function Home() {
   // Keep in step with <title> and the meta description in index.html.
   useSeo({
     title: '',
-    fullTitle: 'Frantz Coutard | Technology Entrepreneur, Founder & CEO',
-    description: 'Frantz Coutard is the Founder & CEO of TREND CATCH NETWORK INC., a technology entrepreneur and community leader building solutions for local commerce.',
+    fullTitle: 'Frantz Coutard | Founder & CEO, Trend Catch Network',
+    description: 'Frantz Coutard is a New York technology entrepreneur, founder and CEO of Trend Catch Network Inc., focused on local commerce, innovation and community impact.',
     image: PERSON_PORTRAIT,
-    imageAlt: 'Frantz Coutard, Founder & CEO of TREND CATCH NETWORK INC.',
+    imageAlt: 'Frantz Coutard, Founder & CEO of Trend Catch Network Inc.',
   })
 
   useEffect(() => {

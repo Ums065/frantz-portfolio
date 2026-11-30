@@ -19,7 +19,7 @@ export default function Blog() {
   useSeo({
     title: 'Blog & News',
     fullTitle: 'Frantz Coutard | Technology, Entrepreneurship & Community Impact',
-    description: 'Explore articles and insights on technology, local commerce, entrepreneurship and community impact from Frantz Coutard, Founder & CEO of TREND CATCH NETWORK INC.',
+    description: 'Explore articles and insights on technology, local commerce, entrepreneurship and community impact from Frantz Coutard, Founder & CEO of Trend Catch Network Inc.',
   })
 
   // Paged and filtered on the server, so the list stays fast as the blog grows.
