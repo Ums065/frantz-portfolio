@@ -18,12 +18,15 @@ Disallow: /fellow
 Disallow: /reset-password
 Disallow: /api/
 
-# ...with three narrow exceptions inside /api/, so Googlebot can render the blog
-# and load its pictures. The longer, more specific Allow wins over Disallow.
-#  - article pictures and award images, by image extension only. The same folder
-#    (api/uploads/media/) also holds PDF documents that sponsors and partners
-#    upload, so the folder as a whole is NOT opened - only image files.
-#  - the public, read-only blog endpoint the article pages load their text from.
+# ...with narrow exceptions inside /api/, so Googlebot can render the public pages and load
+# their pictures. A longer, more specific Allow wins over Disallow.
+#  - Pictures, by image extension only. api/uploads/media/ is NOT opened as a whole: besides
+#    article covers it also holds job applicants' CVs and the PDFs sponsors/partners upload.
+#  - The read-only endpoints that the public pages load their content from (blog, events,
+#    gallery, partners, awards, press, testimonials, careers, founding sponsors, challenge
+#    totals). Without them the page's JavaScript runs against blocked data and replaces the
+#    server-rendered text with an empty page. Every other /api/ route stays blocked, and
+#    robots.txt never grants access anyway: private routes still need a login.
 # api/uploads/new_school/ (student work) and api/uploads/receipts/ stay blocked.
 Allow: /api/uploads/media/*.jpg$
 Allow: /api/uploads/media/*.jpeg$
@@ -34,5 +37,16 @@ Allow: /api/uploads/awards/*.jpeg$
 Allow: /api/uploads/awards/*.png$
 Allow: /api/uploads/awards/*.webp$
 Allow: /api/posts
+Allow: /api/events
+Allow: /api/gallery
+Allow: /api/partners
+Allow: /api/awards
+Allow: /api/press
+Allow: /api/media
+Allow: /api/testimonials
+Allow: /api/careers
+Allow: /api/sponsorship/current/sponsors
+Allow: /api/new-school/overview
+Allow: /api/new-school/school-rankings
 
 Sitemap: https://frantzcoutard.com/sitemap.xml
