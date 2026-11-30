@@ -743,7 +743,7 @@ try {
         case $method === 'GET' && preg_match('#^posts/(\d+)$#', $route, $m) === 1: {
             posts_ensure_schema();
             $stmt = db()->prepare(
-                'SELECT id, title, category, excerpt, body, cover_image, is_featured, status, published_at FROM posts WHERE id = ?'
+                'SELECT id, title, category, excerpt, body, cover_image, is_featured, status, published_at, updated_at FROM posts WHERE id = ?'
             );
             $stmt->execute([(int) $m[1]]);
             $post = $stmt->fetch();
@@ -5049,7 +5049,7 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
                 ? field($b, 'status')
                 : ((string) ($cur->fetchColumn() ?: 'published'));
             $stmt = db()->prepare(
-                'UPDATE posts SET title=?, category=?, excerpt=?, body=?, cover_image=?, is_featured=?, status=?, published_at=? WHERE id=?'
+                'UPDATE posts SET title=?, category=?, excerpt=?, body=?, cover_image=?, is_featured=?, status=?, published_at=?, updated_at=NOW() WHERE id=?'
             );
             $stmt->execute([
                 $title,

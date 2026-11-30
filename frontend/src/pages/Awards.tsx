@@ -212,6 +212,27 @@ export default function Awards() {
 
       <div className="wrap"><div className="sec-divider" /></div>
 
+      {/* ---------- Check it yourself: a public record, not just our word ---------- */}
+      <section className="block">
+        <div className="wrap" style={{ textAlign: 'center' }}>
+          <div className="block__head reveal">
+            <div className="section-title"><span className="ln l" /><h2 className="gold-text">Verify the Record</h2><span className="ln r" /></div>
+            <p className="sub">
+              The New York State legislative resolution honoring Frantz Coutard is part of the public record.
+              Read it at the source:{' '}
+              <a href="https://www.nysenate.gov/legislation/bills/2025/K998" target="_blank" rel="noopener noreferrer">
+                NY Senate — Legislative Resolution K998
+              </a>.
+            </p>
+            <p className="sub">
+              Learn the story behind the honors on the <Link to="/about">About page</Link>, or see how the press covers it in the <Link to="/media">Media Center</Link>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <div className="wrap"><div className="sec-divider" /></div>
+
       {/* ---------- A Legacy of Impact ---------- */}
       <section className="block">
         <div className="wrap">

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Frantz Coutard - Technology Innovator, Visionary, Community Builder. From Community to Legacy." />
+  <meta name="description" content="Frantz Coutard is the Founder &amp; CEO of TREND CATCH NETWORK INC., a technology entrepreneur and community leader building solutions for local commerce." />
   <meta name="author" content="Frantz Coutard" />
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#0b0b0a" />
@@ -23,7 +23,7 @@
     gtag('config', 'G-C63JG3DPN6');
   </script>
 
-  <title>Frantz Coutard - From Community to Legacy</title>
+  <title>Frantz Coutard | Technology Entrepreneur, Founder &amp; CEO</title>
   <link rel="canonical" href="https://frantzcoutard.com/" />
   <link rel="icon" type="image/png" href="/assets/fc-icon.png" />
   <link rel="apple-touch-icon" href="/assets/fc-icon.png" />
@@ -31,16 +31,17 @@
   <!-- Open Graph / Twitter baseline for crawlers that don't run JS; useSeo sets per-route values at runtime. -->
   <meta property="og:site_name" content="Frantz Coutard" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Frantz Coutard - From Community to Legacy" />
-  <meta property="og:description" content="Frantz Coutard - Technology Innovator, Visionary, Community Builder. From Community to Legacy." />
-  <meta property="og:image" content="https://frantzcoutard.com/assets/fc-logo.webp" />
-  <meta property="og:image:alt" content="Frantz Coutard" />
+  <meta property="og:title" content="Frantz Coutard | Technology Entrepreneur, Founder &amp; CEO" />
+  <meta property="og:description" content="Frantz Coutard is the Founder &amp; CEO of TREND CATCH NETWORK INC., a technology entrepreneur and community leader building solutions for local commerce." />
+  <meta property="og:image" content="https://frantzcoutard.com/assets/awards/frantz-coutard.webp" />
+  <meta property="og:image:alt" content="Frantz Coutard, Founder &amp; CEO of TREND CATCH NETWORK INC." />
   <meta property="og:url" content="https://frantzcoutard.com/" />
   <meta property="og:locale" content="en_US" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Frantz Coutard - From Community to Legacy" />
-  <meta name="twitter:description" content="Frantz Coutard - Technology Innovator, Visionary, Community Builder. From Community to Legacy." />
-  <meta name="twitter:image" content="https://frantzcoutard.com/assets/fc-logo.webp" />
+  <meta name="twitter:title" content="Frantz Coutard | Technology Entrepreneur, Founder &amp; CEO" />
+  <meta name="twitter:description" content="Frantz Coutard is the Founder &amp; CEO of TREND CATCH NETWORK INC., a technology entrepreneur and community leader building solutions for local commerce." />
+  <meta name="twitter:image" content="https://frantzcoutard.com/assets/awards/frantz-coutard.webp" />
+  <meta name="twitter:image:alt" content="Frantz Coutard, Founder &amp; CEO of TREND CATCH NETWORK INC." />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -51,15 +52,24 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Cinzel:wght@500;600;700&family=Great+Vibes&family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" />
   </noscript>
 
+  <!-- ONE Person node for the whole site. Every other block (BlogPosting author, ProfilePage,
+       Event performer, the Organization founder below) points at it by @id instead of
+       describing Frantz again. Keep PERSON_ID in src/lib/seoIdentity.ts and spa.php in step. -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "Person",
+    "@id": "https://frantzcoutard.com/#person",
     "name": "Frantz Coutard",
     "url": "https://frantzcoutard.com/",
-    "image": "https://frantzcoutard.com/assets/fc-logo.webp",
-    "description": "Technology Innovator, Visionary, and Community Builder. From Community to Legacy.",
-    "jobTitle": "Technology Innovator & Community Builder",
+    "image": "https://frantzcoutard.com/assets/awards/frantz-coutard.webp",
+    "description": "Technology entrepreneur and community leader, Founder & CEO of TREND CATCH NETWORK INC., building solutions for local commerce.",
+    "jobTitle": "Founder & CEO",
+    "worksFor": {
+      "@type": "Organization",
+      "name": "TREND CATCH NETWORK INC.",
+      "url": "https://trendcatchnetwork.com/"
+    },
     "sameAs": [
       "https://www.instagram.com/sir.coutard/",
       "https://www.linkedin.com/in/frantz-coutard-47271914b/",
@@ -71,9 +81,11 @@
   {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": "https://frantzcoutard.com/#website",
     "name": "Frantz Coutard",
     "url": "https://frantzcoutard.com/",
-    "description": "Frantz Coutard — Technology Innovator, Visionary, Community Builder. Home of the Leave It Better Than You Found It Student Impact Challenge."
+    "description": "The official website of Frantz Coutard, Founder & CEO of TREND CATCH NETWORK INC. Home of the Leave It Better Than You Found It Student Impact Challenge.",
+    "publisher": { "@id": "https://frantzcoutard.com/#person" }
   }
   </script>
   <script type="application/ld+json">
@@ -84,11 +96,7 @@
     "alternateName": "Leave It Better Than You Found It",
     "description": "A statewide student problem-solving challenge where New York students interview local businesses, design real community solutions, and compete for scholarships, school-impact grants, and prizes.",
     "url": "https://frantzcoutard.com/new-school",
-    "provider": {
-      "@type": "Organization",
-      "name": "Frantz Coutard",
-      "url": "https://frantzcoutard.com/"
-    },
+    "provider": { "@id": "https://frantzcoutard.com/#person" },
     "educationalProgramMode": "full-time",
     "occupationalCategory": "Community Impact & Entrepreneurship"
   }
@@ -101,21 +109,17 @@
     "alternateName": "Leave It Better Than You Found It",
     "url": "https://frantzcoutard.com/",
     "logo": "https://frantzcoutard.com/assets/fc-logo.webp",
-    "founder": { "@type": "Person", "name": "Frantz Coutard" },
-    "sameAs": [
-      "https://www.instagram.com/sir.coutard/",
-      "https://www.linkedin.com/in/frantz-coutard-47271914b/",
-      "https://www.facebook.com/frantz.coutard/"
-    ]
+    "founder": { "@id": "https://frantzcoutard.com/#person" }
   }
   </script>
 </head>
 <body>
   <div id="root"></div>
-  <!-- Crawlable fallback: real links for anything that does not run the app's JavaScript. -->
+  <!-- Crawlable fallback: real links for anything that does not run the app's JavaScript.
+       Deliberately not a heading element: every page gets this block, and each page already has exactly one main heading of its own. -->
   <noscript>
-    <h1>Frantz Coutard — From Community to Legacy</h1>
-    <p>Technology innovator, visionary and community builder. Home of the Leave It Better Than You Found It Student Impact Challenge.</p>
+    <p><strong>Frantz Coutard — Technology Entrepreneur, Founder &amp; CEO</strong></p>
+    <p>Founder &amp; CEO of TREND CATCH NETWORK INC., technology entrepreneur and community leader building solutions for local commerce. Home of the Leave It Better Than You Found It Student Impact Challenge.</p>
     <nav>
       <a href="/new-school">Student Impact Challenge</a> ·
       <a href="/about">About</a> ·

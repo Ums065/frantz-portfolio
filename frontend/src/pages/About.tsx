@@ -1,6 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSeo } from '../hooks/useSeo'
+import { api, type Post } from '../lib/api'
+import { PERSON_ID, SITE_ORIGIN } from '../lib/seoIdentity'
 import { platforms } from '../lib/platforms'
 import { FRANTZ_SIGNATURE } from '../lib/brandAssets'
 import PlatformCard from '../components/PlatformCard'
@@ -38,14 +40,35 @@ const journeyMilestones = [
 ]
 
 export default function About() {
+  const [posts, setPosts] = useState<Post[]>([])
+
   useSeo({
     title: 'About',
     description: 'Faith, family, and purpose - the story of Frantz Coutard, award-winning entrepreneur, technology innovator, and community advocate.',
     image: '/assets/awards/frantz-coutard.webp',
+    imageAlt: 'Frantz Coutard, Founder & CEO of TREND CATCH NETWORK INC.',
+    /* /about is the one page that is primarily about the person, so it is the one
+       page that gets ProfilePage. mainEntity points at the Person node in
+       index.html by @id rather than describing him again. */
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'ProfilePage',
+      '@id': `${SITE_ORIGIN}/about#profilepage`,
+      url: `${SITE_ORIGIN}/about`,
+      name: 'About Frantz Coutard',
+      mainEntity: { '@id': PERSON_ID },
+    },
   })
 
   useEffect(() => {
     window.scrollTo(0, 0)
+  }, [])
+
+  // The author bio links to what he has written: every article is reachable from here.
+  useEffect(() => {
+    api.get<{ posts: Post[] }>('posts')
+      .then((d) => setPosts(Array.isArray(d.posts) ? d.posts.slice(0, 8) : []))
+      .catch(() => setPosts([]))
   }, [])
 
   return (
@@ -145,6 +168,30 @@ export default function About() {
 
       <div className="wrap"><div className="sec-divider" /></div>
 
+      {/* ---------- Writing + evidence: real links to articles, awards and press ---------- */}
+      {posts.length > 0 && (
+        <>
+          <section className="block block--alt">
+            <div className="wrap">
+              <div className="block__head reveal">
+                <div className="section-title"><span className="ln l" /><h2 className="gold-text">Writing &amp; Insights</h2><span className="ln r" /></div>
+                <p className="sub">Articles by Frantz on technology, local commerce, entrepreneurship, and community impact.</p>
+              </div>
+              <ul className="prose reveal" style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 10 }}>
+                {posts.map((p) => (
+                  <li key={p.id}><Link to={`/blog/${p.id}`}>{p.title}</Link></li>
+                ))}
+              </ul>
+              <div className="reveal d1 about-cta">
+                <Link className="btn btn--solid" to="/blog">Read All Articles</Link>
+                <Link className="btn" to="/media">Press &amp; Media Center</Link>
+              </div>
+            </div>
+          </section>
+          <div className="wrap"><div className="sec-divider" /></div>
+        </>
+      )}
+
       {/* ---------- Platforms ---------- */}
       <section className="block">
         <div className="wrap">
@@ -182,6 +229,7 @@ export default function About() {
           <img className="sig-line signature-mark reveal d1" src={FRANTZ_SIGNATURE} alt="Frantz Coutard signature" loading="lazy" decoding="async" style={{ width: 'min(100%, 220px)', margin: '8px auto 24px' }} />
           <div className="reveal d2 about-cta">
             <Link className="btn btn--solid" to="/awards">View Awards &amp; Recognition</Link>
+            <a className="btn" href="https://www.nysenate.gov/legislation/bills/2025/K998" target="_blank" rel="noopener noreferrer">NY Legislative Resolution K998 (official record)</a>
             <Link className="btn" to="/#speaking">Book Frantz to Speak</Link>
           </div>
         </div>

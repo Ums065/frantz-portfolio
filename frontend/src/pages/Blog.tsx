@@ -15,7 +15,12 @@ export default function Blog() {
   const [savedArticles, setSavedArticles] = useState<string[]>([])
   const [loadErr, setLoadErr] = useState(false)
 
-  useSeo({ title: 'Blog & News', description: 'Insights from Frantz Coutard on technology, entrepreneurship, and community - plus news shaping local commerce.' })
+  // Keep in step with the /blog entry in spa.php.
+  useSeo({
+    title: 'Blog & News',
+    fullTitle: 'Frantz Coutard | Technology, Entrepreneurship & Community Impact',
+    description: 'Explore articles and insights on technology, local commerce, entrepreneurship and community impact from Frantz Coutard, Founder & CEO of TREND CATCH NETWORK INC.',
+  })
 
   // Paged and filtered on the server, so the list stays fast as the blog grows.
   const [total, setTotal] = useState(0)

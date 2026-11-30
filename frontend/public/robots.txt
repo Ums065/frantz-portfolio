@@ -18,4 +18,21 @@ Disallow: /fellow
 Disallow: /reset-password
 Disallow: /api/
 
+# ...with three narrow exceptions inside /api/, so Googlebot can render the blog
+# and load its pictures. The longer, more specific Allow wins over Disallow.
+#  - article pictures and award images, by image extension only. The same folder
+#    (api/uploads/media/) also holds PDF documents that sponsors and partners
+#    upload, so the folder as a whole is NOT opened - only image files.
+#  - the public, read-only blog endpoint the article pages load their text from.
+# api/uploads/new_school/ (student work) and api/uploads/receipts/ stay blocked.
+Allow: /api/uploads/media/*.jpg$
+Allow: /api/uploads/media/*.jpeg$
+Allow: /api/uploads/media/*.png$
+Allow: /api/uploads/media/*.webp$
+Allow: /api/uploads/awards/*.jpg$
+Allow: /api/uploads/awards/*.jpeg$
+Allow: /api/uploads/awards/*.png$
+Allow: /api/uploads/awards/*.webp$
+Allow: /api/posts
+
 Sitemap: https://frantzcoutard.com/sitemap.xml

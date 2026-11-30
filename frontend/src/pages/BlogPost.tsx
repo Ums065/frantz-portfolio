@@ -5,8 +5,19 @@ import { isSavedItem, toggleSavedItem } from '../lib/memberStorage'
 import { useSeo } from '../hooks/useSeo'
 import { GoodRead, ReadingProgress, ReadingTime, ShareButton, useGoodRead, useReadTracking, visitorId } from '../components/ArticleEngagement'
 import RichText from '../components/RichText'
+import { PERSON_REF, SITE_ORIGIN } from '../lib/seoIdentity'
 
 const cover = '/assets/abstract-gold-network.webp'
+/** A one-line summary of the body for an article with no excerpt - same idea as fc_text_snippet() in spa.php. */
+const snippet = (body: string, max = 155) => {
+  const t = (body || '').replace(/\[([^\]\n]{1,160})\]\(\s*[^\s)]{1,500}\s*\)/g, '$1').replace(/\s+/g, ' ').trim()
+  if (t.length <= max) return t
+  const cut = t.slice(0, max)
+  const sp = cut.lastIndexOf(' ')
+  return (sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[ ,;:-]+$/, '') + '…'
+}
+/** Structured data wants an absolute image address; uploads are stored as "/api/uploads/...". */
+const absoluteUrl = (p: string) => (/^https?:\/\//i.test(p) ? p : SITE_ORIGIN + (p.startsWith('/') ? p : `/${p}`))
 const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 
 export default function BlogPost() {
@@ -17,25 +28,32 @@ export default function BlogPost() {
 
   useSeo({
     title: post?.title || 'Article',
-    description: post?.excerpt || undefined,
-    image: post?.cover_image || undefined,
+    description: post?.excerpt || (post ? snippet(post.body) : '') || undefined,
+    image: post ? (post.cover_image || cover) : undefined,
     type: 'article',
     publishedTime: post?.published_at || undefined,
+    /* BlogPosting, not Article, and the same shape spa.php writes into the served
+       HTML. Both used to be on the page at once - a server BlogPosting plus this
+       client Article - which is the "duplicate Article markup" in the SEO audit.
+       Now there is one: this replaces the server's block (both carry
+       data-seo="page") and describes the same post. The author points at the one
+       Person node in index.html by @id. */
     jsonLd: post ? {
       '@context': 'https://schema.org',
-      '@type': 'Article',
+      '@type': 'BlogPosting',
       headline: post.title,
-      description: post.excerpt || undefined,
-      image: post.cover_image || undefined,
+      description: post.excerpt || snippet(post.body) || undefined,
+      image: absoluteUrl(post.cover_image || cover),
       datePublished: post.published_at || undefined,
+      dateModified: (post.updated_at || post.published_at || '').slice(0, 10) || undefined,
       articleSection: post.category || undefined,
-      author: { '@type': 'Person', name: 'Frantz Coutard' },
+      author: PERSON_REF,
       publisher: {
         '@type': 'Organization',
         name: 'Frantz Coutard',
         logo: { '@type': 'ImageObject', url: 'https://frantzcoutard.com/assets/fc-logo.webp' },
       },
-      mainEntityOfPage: `https://frantzcoutard.com/blog/${post.id}`,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': `https://frantzcoutard.com/blog/${post.id}` },
     } : undefined,
   })
 
@@ -102,7 +120,7 @@ export default function BlogPost() {
                 </div>
                 {/* contain, not cover: the whole picture, never a cropped one. */}
                 <div className="post-cover">
-                  <img src={post.cover_image || cover} alt={post.title || 'Article cover'} loading="eager" decoding="async" />
+                  <img src={post.cover_image || cover} alt={post.title ? `Cover image for the article: ${post.title}` : 'Article cover'} loading="eager" decoding="async" />
                 </div>
                 <div className="post-article__body" ref={bodyRef}>
                   <RichText text={post.body || post.excerpt} />

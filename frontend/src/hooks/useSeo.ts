@@ -3,6 +3,9 @@ import { BRAND_LOGO } from '../lib/brandAssets'
 
 interface Seo {
   title: string
+  /** The exact <title>, used as-is instead of "<title> — Frantz Coutard".
+   *  For the few pages whose search title is set deliberately (home, blog). */
+  fullTitle?: string
   description?: string
   image?: string
   imageAlt?: string
@@ -99,9 +102,9 @@ function setJsonLd(blocks: Array<Record<string, unknown>>) {
  * anything passed in `jsonLd`). Lightweight (no react-helmet). Pass `noindex` on
  * private/auth pages.
  */
-export function useSeo({ title, description, image, imageAlt, type, keywords, publishedTime, modifiedTime, jsonLd, noindex }: Seo) {
+export function useSeo({ title, fullTitle: exactTitle, description, image, imageAlt, type, keywords, publishedTime, modifiedTime, jsonLd, noindex }: Seo) {
   useEffect(() => {
-    const fullTitle = title ? `${title} — ${SITE}` : SITE
+    const fullTitle = exactTitle || (title ? `${title} — ${SITE}` : SITE)
     const desc = description || DEFAULT_DESC
     const img = absoluteUrl(image || DEFAULT_IMAGE)
     const ogType = type || 'website'
@@ -128,7 +131,7 @@ export function useSeo({ title, description, image, imageAlt, type, keywords, pu
     if (ogType === 'article') {
       if (publishedTime) setMeta('property', 'article:published_time', publishedTime)
       if (modifiedTime) setMeta('property', 'article:modified_time', modifiedTime)
-      setMeta('property', 'article:author', SITE)
+      setMeta('property', 'article:author', SITE_URL + '/')
     } else {
       removeMeta('property', 'article:published_time')
       removeMeta('property', 'article:modified_time')
@@ -151,5 +154,5 @@ export function useSeo({ title, description, image, imageAlt, type, keywords, pu
     setJsonLd(blocks)
 
     return () => { setJsonLd([]) }
-  }, [title, description, image, imageAlt, type, keywords, publishedTime, modifiedTime, noindex, JSON.stringify(jsonLd)])
+  }, [title, exactTitle, description, image, imageAlt, type, keywords, publishedTime, modifiedTime, noindex, JSON.stringify(jsonLd)])
 }

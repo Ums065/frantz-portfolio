@@ -20,8 +20,47 @@ declare(strict_types=1);
 const SITE = 'Frantz Coutard';
 const SITE_URL = 'https://frantzcoutard.com';
 const DEFAULT_IMAGE = SITE_URL . '/assets/fc-logo.webp';
+/* The one Person node lives in index.html under this @id. Everything written here
+   (a BlogPosting's author) points at it instead of describing him a second time.
+   Keep in step with src/lib/seoIdentity.ts. */
+const PERSON_ID = SITE_URL . '/#person';
 
-$indexPath = __DIR__ . '/frontend/dist/index.html';
+/** A short plain-text summary of an article body, for a page whose editor left the excerpt blank
+ *  (otherwise the page would share the site-wide description with every other such page). */
+function fc_text_snippet(string $body, int $max = 155): string
+{
+    $t = preg_replace('#\[([^\]\n]{1,160})\]\(\s*[^\s)]{1,500}\s*\)#', '$1', $body) ?? $body;
+    $t = trim((string) preg_replace('/\s+/u', ' ', $t));
+    if (mb_strlen($t) <= $max) return $t;
+    $cut = mb_substr($t, 0, $max);
+    $sp = mb_strrpos($cut, ' ');
+    return rtrim($sp !== false && $sp > $max * 0.6 ? mb_substr($cut, 0, $sp) : $cut, " ,;:-") . '…';
+}
+
+/** A plain-text article body as escaped paragraphs. [label](url) stays a link. */
+function fc_article_body_html(string $body): string
+{
+    $out = [];
+    foreach (preg_split('/\R{2,}/', trim($body)) ?: [] as $para) {
+        $para = trim($para);
+        if ($para === '') continue;
+        $h = htmlspecialchars($para, ENT_QUOTES);
+        $h = preg_replace_callback(
+            '#\[([^\]\n]{1,160})\]\(\s*((?:https?://|/)[^\s)]{1,500})\s*\)#',
+            static fn(array $m): string => '<a href="' . $m[2] . '">' . $m[1] . '</a>',
+            $h
+        ) ?? $h;
+        $out[] = '<p>' . nl2br($h, false) . '</p>';
+    }
+    return implode("\n", $out);
+}
+
+/* app-shell.html is the build's index.html BEFORE prerendering (an empty <div id="root">);
+   `npm run build:seo` writes it. dist/index.html itself is the prerendered homepage, so
+   using it as the base for other routes put the homepage's content on them. Builds from
+   before app-shell.html existed fall back to index.html. */
+$shellPath = __DIR__ . '/frontend/dist/app-shell.html';
+$indexPath = is_file($shellPath) ? $shellPath : __DIR__ . '/frontend/dist/index.html';
 $html = @file_get_contents($indexPath);
 
 // If the build is missing we cannot do anything useful — 404 cleanly.
@@ -64,12 +103,22 @@ try {
        /new-school. The meta rewrite below still runs on top, so titles, canonical
        and the soft-404 / blog / careers logic are unchanged.
        The pattern has no dot, so this cannot be pointed outside dist/. */
-    if (preg_match('#^/[A-Za-z0-9/_-]+$#', $path)) {
+    /* Single articles are the exception: they are rendered from the database further
+       down on every request, so an edited or newly published article is complete in
+       the served HTML at once and never depends on someone re-running build:seo. */
+    if (preg_match('#^/[A-Za-z0-9/_-]+$#', $path) && !preg_match('#^/blog/\d+$#', $path)) {
         $pre = @file_get_contents(__DIR__ . '/frontend/dist' . $path . '/index.html');
         if ($pre !== false && strlen($pre) > 2000) {
-            // The prerender already carries the page's own breadcrumb JSON-LD;
-            // the block injected below would be a duplicate of it.
-            $html = preg_replace('#<script type="application/ld\+json" data-seo="page">.*?</script>\s*#is', '', $pre) ?? $pre;
+            /* The prerender already carries the page's own breadcrumb JSON-LD; the block
+               injected below would be a duplicate of it, so ONLY the breadcrumb is
+               removed. Its other page blocks (the ProfilePage on /about, Event data)
+               are kept: stripping every data-seo block, as this used to, dropped them
+               from the served HTML for any crawler that does not run our JavaScript. */
+            $html = preg_replace(
+                '#<script type="application/ld\+json" data-seo="page">(?:(?!</script>).)*?"@type":"BreadcrumbList"(?:(?!</script>).)*?</script>\s*#is',
+                '',
+                $pre
+            ) ?? $pre;
         }
     }
 
@@ -79,7 +128,8 @@ try {
         '/about' => ['About', 'Faith, family, and purpose - the story of Frantz Coutard, award-winning entrepreneur, technology innovator, and community advocate.', '/assets/awards/frantz-coutard.webp'],
         '/awards' => ['Awards & Recognition', 'Recognized by community, county, state, federal, and national organizations — from the Queens Chamber (2023) to the Presidential Lifetime Achievement Award and the U.S. Senate.', '/assets/awards/frantz-coutard.webp'],
         '/careers' => ['Careers & Opportunities', 'Open roles across the Frantz Coutard ecosystem and our partner organisations. Apply online — open to applicants 18 and over.', null],
-        '/blog' => ['Blog & News', 'Insights from Frantz Coutard on technology, entrepreneurship, and community - plus news shaping local commerce.', null],
+        // 4th element: the exact <title> (no " — Frantz Coutard" suffix). Keep in step with Blog.tsx.
+        '/blog' => ['Blog & News', 'Explore articles and insights on technology, local commerce, entrepreneurship and community impact from Frantz Coutard, Founder & CEO of TREND CATCH NETWORK INC.', null, 'Frantz Coutard | Technology, Entrepreneurship & Community Impact'],
         /* /winners and /donate are real pages (and /winners is in sitemap.php), but
            were missing here — so they answered HTTP 404 to every crawler, which
            tells Google to drop a URL the sitemap was asking it to index. */
@@ -112,6 +162,8 @@ try {
     ];
 
     $title = null; $desc = null; $image = null; $post = null; $job = null; $known = false;
+    $exactTitle = null;   // set by a route that fixes its own <title>
+    $rootHtml = '';       // crawlable content written into <div id="root"> (articles, blog index)
     /* "The database is down" and "this page does not exist" are different
        answers. A 404 tells a crawler to drop the URL for good; a database that
        is briefly unreachable must not cost us every article and every open
@@ -120,7 +172,7 @@ try {
     $dbUnavailable = false;
 
     if (isset($routes[$path])) {
-        [$title, $desc, $image] = $routes[$path];
+        [$title, $desc, $image, $exactTitle] = $routes[$path] + [null, null, null, null];
         $known = true;
     } elseif (in_array($path, $appRoutes, true) || preg_match('#^/new-school/parent/#', $path) || preg_match('#^/register/[A-Za-z0-9_-]+$#', $path)) {
         $known = true; // valid app route, no meta injection
@@ -136,9 +188,9 @@ try {
             $stmt = db()->prepare('SELECT * FROM posts WHERE id = ?');
             $stmt->execute([(int) $m[1]]);
             $post = $stmt->fetch() ?: null;
+            // Same clock the API uses — the site's, not the server's.
+            $siteToday = (new DateTimeImmutable('now', new DateTimeZone((string) env('APP_TIMEZONE', 'America/New_York'))))->format('Y-m-d');
             if ($post) {
-                // Same clock the API uses — the site's, not the server's.
-                $siteToday = (new DateTimeImmutable('now', new DateTimeZone((string) env('APP_TIMEZONE', 'America/New_York'))))->format('Y-m-d');
                 $live = (string) ($post['status'] ?? 'published') === 'published'
                     && (empty($post['published_at']) || substr((string) $post['published_at'], 0, 10) <= $siteToday);
                 if (!$live) $post = null;
@@ -146,9 +198,41 @@ try {
         } catch (Throwable $e) { $post = null; $dbUnavailable = true; }
         if ($post) {
             $title = (string) $post['title'];
-            $desc = $post['excerpt'] !== null && $post['excerpt'] !== '' ? (string) $post['excerpt'] : null;
-            $image = $post['cover_image'] !== null && $post['cover_image'] !== '' ? (string) $post['cover_image'] : null;
+            $desc = $post['excerpt'] !== null && $post['excerpt'] !== '' ? (string) $post['excerpt'] : (fc_text_snippet((string) ($post['body'] ?? '')) ?: null);
+            // No cover uploaded: the same picture the article page itself shows, not the logo.
+            $image = $post['cover_image'] !== null && $post['cover_image'] !== '' ? (string) $post['cover_image'] : '/assets/abstract-gold-network.webp';
             $known = true;
+
+            /* The article itself, as plain HTML in <div id="root">: title, H1, author,
+               date, picture and the FULL body, plus links to the other articles. A
+               crawler that has not run (or cannot run) our JavaScript reads this; the
+               app replaces it the moment it loads. It comes straight from the row
+               just read, so it is never stale and never needs a rebuild. */
+            $esc = static fn($v): string => htmlspecialchars((string) $v, ENT_QUOTES);
+            $pubDate = !empty($post['published_at']) ? substr((string) $post['published_at'], 0, 10) : '';
+            $pubNice = $pubDate !== '' && ($ts = strtotime($pubDate)) !== false ? date('F j, Y', $ts) : '';
+            $bodyText = trim((string) ($post['body'] ?? '')) !== '' ? (string) $post['body'] : (string) ($post['excerpt'] ?? '');
+            $coverAbs = $image !== null ? (preg_match('#^https?://#i', $image) ? $image : SITE_URL . '/' . ltrim($image, '/')) : null;
+            $others = [];
+            try {
+                $rs = db()->prepare("SELECT id, title FROM posts WHERE id <> ? AND status = 'published'
+                    AND (published_at IS NULL OR published_at <= ?) ORDER BY published_at DESC, id DESC LIMIT 7");
+                $rs->execute([(int) $post['id'], $siteToday]);
+                $others = $rs->fetchAll() ?: [];
+            } catch (Throwable $ignored) { /* no related links is fine */ }
+            $rootHtml = '<main><article>'
+                . '<p><a href="/blog">All Articles</a></p>'
+                . (trim((string) ($post['category'] ?? '')) !== '' ? '<p>' . $esc($post['category']) . '</p>' : '')
+                . '<h1>' . $esc($post['title']) . '</h1>'
+                . '<p>By <a href="/about">Frantz Coutard</a>' . ($pubDate !== '' ? ' · <time datetime="' . $esc($pubDate) . '">' . $esc($pubNice) . '</time>' : '') . '</p>'
+                . ($coverAbs !== null ? '<p><img src="' . $esc($coverAbs) . '" alt="Cover image for the article: ' . $esc($post['title']) . '" style="max-width:100%;height:auto"></p>' : '')
+                . fc_article_body_html($bodyText)
+                . '</article>'
+                . ($others ? '<nav aria-label="More articles"><h2>Keep reading</h2><ul>'
+                    . implode('', array_map(static fn($o) => '<li><a href="/blog/' . (int) $o['id'] . '">' . htmlspecialchars((string) $o['title'], ENT_QUOTES) . '</a></li>', $others))
+                    . '</ul></nav>' : '')
+                . '<nav aria-label="Site"><a href="/">Home</a> · <a href="/about">About Frantz Coutard</a> · <a href="/blog">Blog</a> · <a href="/awards">Awards</a> · <a href="/media">Media</a></nav>'
+                . '</main>';
         }
         // else: post id doesn't exist → genuine 404 (handled below)
     } elseif (preg_match('#^/careers/(\d+)$#', $path, $m)) {
@@ -201,7 +285,7 @@ try {
         exit;
     }
 
-    $fullTitle = $title . ' — ' . SITE;
+    $fullTitle = $exactTitle ?? ($title . ' — ' . SITE);
     $descOut = $desc ?? 'Frantz Coutard — Technology Innovator, Visionary, Community Builder. From Community to Legacy.';
     $imgOut = $image ?: DEFAULT_IMAGE;
     if (!preg_match('#^https?://#i', $imgOut)) $imgOut = SITE_URL . '/' . ltrim($imgOut, '/');
@@ -227,11 +311,13 @@ try {
         ['#(<meta\s+property="og:title"\s+content=")[^"]*(")#i', $t($fullTitle), 'wrap'],
         ['#(<meta\s+property="og:description"\s+content=")[^"]*(")#i', $t($descOut), 'wrap'],
         ['#(<meta\s+property="og:image"\s+content=")[^"]*(")#i', $t($imgOut), 'wrap'],
+        ['#(<meta\s+property="og:image:alt"\s+content=")[^"]*(")#i', $t($fullTitle), 'wrap'],
         ['#(<meta\s+property="og:url"\s+content=")[^"]*(")#i', $t($canonical), 'wrap'],
         ['#(<link\s+rel="canonical"\s+href=")[^"]*(")#i', $t($canonical), 'wrap'],
         ['#(<meta\s+name="twitter:title"\s+content=")[^"]*(")#i', $t($fullTitle), 'wrap'],
         ['#(<meta\s+name="twitter:description"\s+content=")[^"]*(")#i', $t($descOut), 'wrap'],
         ['#(<meta\s+name="twitter:image"\s+content=")[^"]*(")#i', $t($imgOut), 'wrap'],
+        ['#(<meta\s+name="twitter:image:alt"\s+content=")[^"]*(")#i', $t($fullTitle), 'wrap'],
     ];
     foreach ($reps as [$pattern, $value, $kind]) {
         $out = preg_replace_callback(
@@ -244,25 +330,36 @@ try {
         if ($out !== null) $html = $out; // keep previous on regex failure
     }
 
-    // Blog post → BlogPosting structured data (article rich results). Injected
-    // just before </head> so crawlers get it without running JavaScript.
+    /* Every JSON-LD block written below carries data-seo="page". That is the marker
+       useSeo() looks for: when the app loads it REPLACES the page-level blocks with its
+       own. Without the marker the two sets stacked up, and the page ended with a
+       BlogPosting AND an Article, plus two breadcrumbs - the duplicate markup the SEO
+       audit reported. The two sides describe the same thing, so the swap changes nothing.
+
+       Blog post -> BlogPosting (article rich results). Injected just before </head> so
+       crawlers get it without running JavaScript. The author is the one Person node in
+       index.html, by @id. dateModified is the editor's last save, else the publish date. */
     if ($post !== null) {
-        $schema = [
+        $pubDay = !empty($post['published_at']) ? substr((string) $post['published_at'], 0, 10) : null;
+        $modDay = !empty($post['updated_at']) ? substr((string) $post['updated_at'], 0, 10) : $pubDay;
+        $schema = array_filter([
             '@context' => 'https://schema.org',
             '@type' => 'BlogPosting',
             'headline' => $title,
             'description' => $descOut,
             'image' => $imgOut,
-            'datePublished' => !empty($post['published_at']) ? substr((string) $post['published_at'], 0, 10) : null,
-            'author' => ['@type' => 'Person', 'name' => SITE],
+            'datePublished' => $pubDay,
+            'dateModified' => $modDay,
+            'articleSection' => trim((string) ($post['category'] ?? '')) ?: null,
+            'author' => ['@type' => 'Person', '@id' => PERSON_ID, 'name' => SITE, 'url' => SITE_URL . '/'],
             'publisher' => [
                 '@type' => 'Organization',
                 'name' => SITE,
                 'logo' => ['@type' => 'ImageObject', 'url' => DEFAULT_IMAGE],
             ],
-            'mainEntityOfPage' => $canonical,
-        ];
-        $ld = '<script type="application/ld+json">'
+            'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => $canonical],
+        ], static fn($v) => $v !== null);
+        $ld = '<script type="application/ld+json" data-seo="page">'
             . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
             . '</script>' . "\n</head>";
         $html = str_replace('</head>', $ld, $html);
@@ -297,7 +394,7 @@ try {
             'directApply' => true,
             'url' => $canonical,
         ], static fn($v) => $v !== null);
-        $ld = '<script type="application/ld+json">'
+        $ld = '<script type="application/ld+json" data-seo="page">'
             . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
             . '</script>' . "\n</head>";
         $html = str_replace('</head>', $ld, $html);
@@ -325,10 +422,52 @@ try {
             'item' => $c['item'],
         ];
     }
-    $bcLd = '<script type="application/ld+json">'
+    $bcLd = '<script type="application/ld+json" data-seo="page">'
         . json_encode($breadcrumb, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
         . '</script>' . "\n</head>";
     $html = str_replace('</head>', $bcLd, $html);
+
+    /* The blog index, for a build that was not prerendered: real links to every
+       published article, so crawlers can reach all of them from /blog without
+       running our JavaScript. (A prerendered /blog already has its content, so its
+       <div id="root"> is not empty and this is skipped.) */
+    if ($path === '/blog' && $rootHtml === '') {
+        try {
+            require_once __DIR__ . '/api/config.php';
+            header('Content-Type: text/html; charset=utf-8');
+            $today = (new DateTimeImmutable('now', new DateTimeZone((string) env('APP_TIMEZONE', 'America/New_York'))))->format('Y-m-d');
+            $ps = db()->prepare("SELECT id, title, excerpt FROM posts WHERE status = 'published'
+                AND (published_at IS NULL OR published_at <= ?) ORDER BY published_at DESC, id DESC LIMIT 100");
+            $ps->execute([$today]);
+            $items = '';
+            foreach ($ps->fetchAll() as $p) {
+                $items .= '<li><a href="/blog/' . (int) $p['id'] . '">' . htmlspecialchars((string) $p['title'], ENT_QUOTES) . '</a>'
+                    . (trim((string) $p['excerpt']) !== '' ? ' — ' . htmlspecialchars(mb_substr((string) $p['excerpt'], 0, 200), ENT_QUOTES) : '') . '</li>';
+            }
+            if ($items !== '') {
+                $rootHtml = '<main><h1>Insights &amp; Stories by Frantz Coutard</h1>'
+                    . '<p>Articles on technology, local commerce, entrepreneurship and community impact from Frantz Coutard, Founder &amp; CEO of TREND CATCH NETWORK INC.</p>'
+                    . '<ul>' . $items . '</ul>'
+                    . '<nav aria-label="Site"><a href="/">Home</a> · <a href="/about">About Frantz Coutard</a> · <a href="/awards">Awards</a> · <a href="/media">Media</a></nav></main>';
+            }
+        } catch (Throwable $ignored) { /* leave the shell as it is */ }
+    }
+    if ($rootHtml !== '') {
+        $empty = '<div id="root"></div>';
+        $at = strpos($html, $empty);
+        if ($at !== false) {
+            $html = substr_replace($html, '<div id="root">' . $rootHtml . '</div>', $at, strlen($empty));
+        } else {
+            // Old build, no app-shell.html: the base is the prerendered homepage. Swap ITS root
+            // contents (the root closes right before the <noscript> fallback) for this page's.
+            $swapped = preg_replace_callback(
+                '#<div id="root">.*?</div>(?=\s*(?:<!--.*?-->\s*)?<noscript>)#is',
+                static fn(array $m): string => '<div id="root">' . $rootHtml . '</div>',
+                $html, 1
+            );
+            if ($swapped !== null) $html = $swapped;
+        }
+    }
 
     echo $html;
 } catch (Throwable $e) {

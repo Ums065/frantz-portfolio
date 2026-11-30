@@ -57,7 +57,19 @@ if (!existsSync(CHROME)) {
   process.exit(1)
 }
 
-const indexHtml = await readFile(join(DIST, 'index.html'), 'utf8')
+/* Keep a pristine copy of the app shell (empty <div id="root">) as dist/app-shell.html.
+   Prerendering "/" overwrites dist/index.html with the fully rendered HOMEPAGE, so spa.php -
+   which serves every route that has no prerendered file of its own (a brand-new article,
+   an open role, a 404) - was handing those pages the homepage's content. spa.php now
+   prefers app-shell.html. Written only from an un-prerendered index.html, so running this
+   script twice cannot turn the "clean" copy into a rendered page. */
+const SHELL_PATH = join(DIST, 'app-shell.html')
+let indexHtml = await readFile(join(DIST, 'index.html'), 'utf8')
+if (indexHtml.includes('<div id="root"></div>')) {
+  await writeFile(SHELL_PATH, indexHtml, 'utf8')
+} else if (existsSync(SHELL_PATH)) {
+  indexHtml = await readFile(SHELL_PATH, 'utf8')
+}
 
 /** Pipe an /api/* call through to the real backend, so pages render with data. */
 function proxyApi(req, res) {

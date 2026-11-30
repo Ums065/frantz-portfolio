@@ -5,6 +5,7 @@ import { loadSavedItems, toggleSavedItem } from '../lib/memberStorage'
 import { useAuth } from '../context/AuthContext'
 import { useSeo } from '../hooks/useSeo'
 import { useJsonLd } from '../hooks/useJsonLd'
+import { PERSON_REF } from '../lib/seoIdentity'
 
 const monthAbbr = (d: string) => new Date(d + 'T00:00:00').toLocaleString('en-US', { month: 'short' })
 const dayNum = (d: string) => new Date(d + 'T00:00:00').getDate()
@@ -57,7 +58,7 @@ export default function Events() {
         eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
         eventStatus: 'https://schema.org/EventScheduled',
         location: e.location ? { '@type': 'Place', name: e.location } : undefined,
-        performer: e.role ? { '@type': 'Person', name: 'Frantz Coutard' } : undefined,
+        performer: e.role ? PERSON_REF : undefined,
         organizer: { '@type': 'Organization', name: 'Frantz Coutard', url: 'https://frantzcoutard.com' },
       },
     })),

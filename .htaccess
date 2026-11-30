@@ -37,6 +37,10 @@ Options -Indexes
   <FilesMatch "^(new_school_functionality|founding_sponsor_kit|founding_sponsor_media_kit|leave_it_better_media_kit_2026)\.pdf$">
     Header set X-Robots-Tag "noindex"
   </FilesMatch>
+  # app-shell.html is the empty page template spa.php builds other pages from; it is not a page.
+  <FilesMatch "^app-shell\.html$">
+    Header set X-Robots-Tag "noindex"
+  </FilesMatch>
 </IfModule>
 
 <IfModule mod_setenvif.c>

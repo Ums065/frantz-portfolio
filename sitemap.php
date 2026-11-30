@@ -18,6 +18,13 @@ require __DIR__ . '/api/config.php';
 
 // Public site origin (no trailing slash).
 $base = rtrim((string) env('APP_URL', 'https://frantzcoutard.com'), '/');
+/* The live site's sitemap lists the live origin and nothing else. If APP_URL in the
+   production .env ever pointed at a staging address (copied across in a deploy), every
+   URL here would be a staging URL - handing Google the exact exposure the SEO audit
+   found. So when the request is for the real domain, the origin is the real domain. */
+if (preg_match('/^(www\.)?frantzcoutard\.com$/i', (string) ($_SERVER['HTTP_HOST'] ?? ''))) {
+    $base = 'https://frantzcoutard.com';
+}
 $today = date('Y-m-d');
 
 /** One <url> block. $loc is a path (e.g. "/about") or "" for the homepage. */
@@ -97,17 +104,29 @@ try {
        the database session's timezone can be hours behind, which would leave
        an article published today out of the sitemap until tomorrow. */
     $siteToday = (new DateTimeImmutable('now', new DateTimeZone((string) env('APP_TIMEZONE', 'America/New_York'))))->format('Y-m-d');
-    try {
-        $s = db()->prepare("SELECT id, published_at FROM posts
-            WHERE status = 'published' AND (published_at IS NULL OR published_at <= ?)
-            ORDER BY published_at DESC, id DESC");
-        $s->execute([$siteToday]);
-        $rows = $s->fetchAll();
-    } catch (Throwable $inner) {
-        $rows = db()->query('SELECT id, published_at FROM posts ORDER BY published_at DESC, id DESC')->fetchAll();
+    /* updated_at (the editor's last save) is the honest <lastmod>; older rows have none
+       and fall back to the publish date. Three attempts, newest schema first, so an
+       old database that lacks updated_at and/or status still produces a sitemap. */
+    $rows = null;
+    foreach ([
+        "SELECT id, published_at, updated_at FROM posts WHERE status = 'published' AND (published_at IS NULL OR published_at <= ?) ORDER BY published_at DESC, id DESC",
+        "SELECT id, published_at, NULL AS updated_at FROM posts WHERE status = 'published' AND (published_at IS NULL OR published_at <= ?) ORDER BY published_at DESC, id DESC",
+    ] as $sql) {
+        try {
+            $s = db()->prepare($sql);
+            $s->execute([$siteToday]);
+            $rows = $s->fetchAll();
+            break;
+        } catch (Throwable $inner) { /* try the older shape */ }
+    }
+    if ($rows === null) {
+        $rows = db()->query('SELECT id, published_at, NULL AS updated_at FROM posts ORDER BY published_at DESC, id DESC')->fetchAll();
     }
     foreach ($rows as $r) {
-        $lastmod = !empty($r['published_at']) ? substr((string) $r['published_at'], 0, 10) : $today;
+        // No date at all beats a made-up one: stamping "today" on an article that never
+        // changed teaches Google to ignore every <lastmod> we send.
+        $stamp = !empty($r['updated_at']) ? $r['updated_at'] : ($r['published_at'] ?? null);
+        $lastmod = !empty($stamp) ? substr((string) $stamp, 0, 10) : null;
         $body .= sitemap_url($base, '/blog/' . (int) $r['id'], $lastmod, 'monthly', '0.6');
     }
 } catch (Throwable $e) {
@@ -122,7 +141,7 @@ try {
         WHERE status = 'approved' AND (apply_deadline IS NULL OR apply_deadline >= CURDATE())
         ORDER BY created_at DESC")->fetchAll();
     foreach ($rows as $r) {
-        $lastmod = !empty($r['updated_at']) ? substr((string) $r['updated_at'], 0, 10) : $today;
+        $lastmod = !empty($r['updated_at']) ? substr((string) $r['updated_at'], 0, 10) : null;
         $body .= sitemap_url($base, '/careers/' . (int) $r['id'], $lastmod, 'weekly', '0.7');
     }
 } catch (Throwable $e) {

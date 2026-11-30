@@ -151,7 +151,8 @@ CREATE TABLE IF NOT EXISTS posts (
   -- and a future published_at, the date is the go-live moment: it is scheduled.
   status      VARCHAR(16) NOT NULL DEFAULT 'published',
   published_at DATE,
-  created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at  DATETIME NULL DEFAULT NULL
 ) ENGINE=InnoDB;
 
 -- ---------- Media center items ----------

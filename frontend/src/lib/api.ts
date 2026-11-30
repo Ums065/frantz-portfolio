@@ -257,6 +257,8 @@ export interface PostDetail extends Post {
   status?: string
   /** Server-computed draft | scheduled | published. */
   state?: string
+  /** When an editor last saved it (null for articles never edited since). */
+  updated_at?: string | null
   body: string
   engagement?: PostEngagement
   related?: Post[]

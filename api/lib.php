@@ -131,7 +131,7 @@ function ensure_session_version_column(): void
  * request after a deploy, db_auto_migrate() notices the stored version is behind
  * and runs every *_ensure_schema() once; afterwards it's a single cheap SELECT.
  */
-const APP_SCHEMA_VERSION = 20260906; // yyyymmdd + seq — raise on each schema change
+const APP_SCHEMA_VERSION = 20261130; // yyyymmdd + seq — raise on each schema change
 
 /**
  * One-shot, version-gated auto-migration. Runs on app bootstrap: if the DB's
@@ -11885,6 +11885,15 @@ function posts_ensure_schema(): void
             $pdo->exec("ALTER TABLE posts ADD COLUMN status VARCHAR(16) NOT NULL DEFAULT 'published' AFTER is_featured");
             $pdo->exec("UPDATE posts SET status = 'published'");
             $pdo->exec('ALTER TABLE posts ADD INDEX idx_posts_live (status, published_at)');
+        }
+        /* updated_at: when an editor last saved the article. Feeds the
+           dateModified of its BlogPosting markup. Deliberately NULL for existing
+           rows (and not ON UPDATE CURRENT_TIMESTAMP): stamping every old article
+           with the migration date would claim they were just edited. */
+        $u = $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'posts' AND COLUMN_NAME = 'updated_at'");
+        if ((int) $u->fetchColumn() === 0) {
+            $pdo->exec('ALTER TABLE posts ADD COLUMN updated_at DATETIME NULL DEFAULT NULL');
         }
     } catch (Throwable $e) {
         if (app_debug()) error_log('posts_ensure_schema: ' . $e->getMessage());

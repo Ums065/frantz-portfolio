@@ -7,6 +7,7 @@ import PressWidget from './PressWidget'
 import { SocialIcon } from './SocialIcons'
 import { socials } from '../lib/social'
 import { useSeo } from '../hooks/useSeo'
+import { PERSON_PORTRAIT } from '../lib/seoIdentity'
 import { platforms } from '../lib/platforms'
 import { merchPreviewItems } from '../lib/merch'
 import { BRAND_LOGO, FRANTZ_SIGNATURE } from '../lib/brandAssets'
@@ -366,7 +367,15 @@ export default function Home() {
   const [challengeOverview, setChallengeOverview] = useState<any>(null)
   const [challengeTab, setChallengeTab] = useState<HomeChallengeTabKey>('overview')
 
-  useSeo({ title: '', description: 'Founder & CEO of TrendCatch Network and President of TrendCatch Gives Back Inc. Building technology that connects businesses, communities, and opportunity.' })
+  // Search title/description set deliberately: the name alone said nothing about who he is.
+  // Keep in step with <title> and the meta description in index.html.
+  useSeo({
+    title: '',
+    fullTitle: 'Frantz Coutard | Technology Entrepreneur, Founder & CEO',
+    description: 'Frantz Coutard is the Founder & CEO of TREND CATCH NETWORK INC., a technology entrepreneur and community leader building solutions for local commerce.',
+    image: PERSON_PORTRAIT,
+    imageAlt: 'Frantz Coutard, Founder & CEO of TREND CATCH NETWORK INC.',
+  })
 
   useEffect(() => {
     api.get<{ events: EventItem[] }>('events')
