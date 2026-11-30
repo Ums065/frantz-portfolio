@@ -528,6 +528,8 @@ export interface InventoryRow {
   restock_note: string | null
   sort_order: number
   updated_at: string | null
+  /** Pack size shown beside the name ("200 g"). Optional: only present once the API sends it. */
+  pack_label?: string | null
 }
 
 export interface SponsorLevelRow {
