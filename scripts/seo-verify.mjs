@@ -174,6 +174,16 @@ async function main() {
       }
     }
     if (p === '/about' && !i.types.includes('ProfilePage')) issues.push('no ProfilePage markup')
+    /* Article links in the raw HTML. /blog must reach EVERY article (that is how a crawler that
+       does not run JavaScript finds them); the homepage and /about must link at least one.
+       A page prerendered without data says "No articles yet" instead, so flag that too. */
+    const linked = new Set([...r.text.matchAll(/href="\/blog\/(\d+)"/g)].map((m) => '/blog/' + m[1]))
+    if (p === '/blog' && articlePaths.length) {
+      const missing = articlePaths.filter((a) => !linked.has(a))
+      if (missing.length) issues.push(`does not link ${missing.length} of ${articlePaths.length} articles (${missing.slice(0, 3).join(', ')}${missing.length > 3 ? ', ...' : ''})`)
+    }
+    if ((p === '/' || p === '/about') && articlePaths.length && linked.size === 0) issues.push('links to no articles (prerendered without live data?)')
+    if (articlePaths.length && /No articles yet/i.test(i.text || r.text.replace(/<[^>]+>/g, ' '))) issues.push('says "No articles yet" although the sitemap lists articles')
     if (p === '/') {
       const person = i.ld.find((d) => d['@type'] === 'Person')
       if (person) {

@@ -18,6 +18,7 @@
 // HTML is all they ever see.
 
 import { createServer, request as httpRequest } from 'node:http'
+import { request as httpsRequest } from 'node:https'
 import { execFile } from 'node:child_process'
 import { readFile, writeFile, mkdir, stat } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
@@ -74,10 +75,18 @@ if (indexHtml.includes('<div id="root"></div>')) {
 /** Pipe an /api/* call through to the real backend, so pages render with data. */
 function proxyApi(req, res) {
   const target = new URL(API + req.url.replace(/^\/api/, ''))
-  const up = httpRequest({
+  /* https upstream works too: `PRERENDER_API=https://frantzcoutard.com/api`. This is what a
+     production build needs - the pages must be rendered with the LIVE articles, events,
+     partners and gallery. Against a local database (or with it switched off) every list came
+     out empty and that emptiness ("No articles yet") was saved into the HTML crawlers read. */
+  const secure = target.protocol === 'https:'
+  const headers = { ...req.headers, host: target.host }
+  delete headers['accept-encoding'] // plain text back, nothing to decompress while piping
+  delete headers.connection
+  const up = (secure ? httpsRequest : httpRequest)({
     protocol: target.protocol, hostname: target.hostname,
-    port: target.port || 80, path: target.pathname + target.search,
-    method: req.method, headers: { ...req.headers, host: target.host },
+    port: target.port || (secure ? 443 : 80), path: target.pathname + target.search,
+    method: req.method, headers,
   }, (upRes) => {
     res.writeHead(upRes.statusCode || 502, upRes.headers)
     upRes.pipe(res)
@@ -159,6 +168,14 @@ const articleRoutes = await discoverArticleRoutes()
 const jobRoutes = await discoverJobRoutes()
 const ROUTES = [...STATIC_ROUTES, ...articleRoutes, ...jobRoutes]
 console.log(`API proxied to ${API}`)
+if (articleRoutes.length === 0) {
+  console.warn('')
+  console.warn('!! NO ARTICLES FOUND through ' + API)
+  console.warn('   The saved /, /about and /blog pages will have no article links, and /blog will say')
+  console.warn('   "No articles yet". For a deploy build, point this at the live site instead:')
+  console.warn('     PRERENDER_API=https://frantzcoutard.com/api node ../scripts/prerender.mjs')
+  console.warn('')
+}
 console.log(`${STATIC_ROUTES.length} static routes + ${articleRoutes.length} articles + ${jobRoutes.length} open roles\n`)
 
 let ok = 0

@@ -427,10 +427,11 @@ try {
         . '</script>' . "\n</head>";
     $html = str_replace('</head>', $bcLd, $html);
 
-    /* The blog index, for a build that was not prerendered: real links to every
-       published article, so crawlers can reach all of them from /blog without
-       running our JavaScript. (A prerendered /blog already has its content, so its
-       <div id="root"> is not empty and this is skipped.) */
+    /* The blog index: real links to every published article, read from the database on
+       each request, so a crawler reaches all of them from /blog without running our
+       JavaScript. This replaces a prerendered /blog's root too: that copy is a snapshot
+       from build time, and one made against an empty or stale database says "No articles
+       yet" - which is exactly what crawlers would otherwise be handed. */
     if ($path === '/blog' && $rootHtml === '') {
         try {
             require_once __DIR__ . '/api/config.php';
