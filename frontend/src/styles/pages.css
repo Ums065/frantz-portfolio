@@ -279,6 +279,12 @@
   border-bottom: 1px solid var(--line); cursor: pointer; overflow: hidden;
 }
 .award-card__frame img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--ease); }
+.award-card__noimg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--gold); }
+.award-card__noimg svg { width: 44%; max-width: 110px; opacity: .85; }
+.award-card__noimg small { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.award-modal__img .award-card__noimg { position: relative; min-height: 260px; }
+.award-modal__source { margin-top: 12px; font-size: 13px; }
+.award-modal__source a { color: var(--gold-light); text-decoration: underline; text-underline-offset: 3px; }
 .award-card__frame:hover img { transform: scale(1.05); }
 .award-card__year {
   position: absolute; top: 10px; left: 10px;

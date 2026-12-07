@@ -685,8 +685,8 @@ try {
 
         case $key === 'GET awards': {
             $rows = db()->query(
-                'SELECT id, title, year, level, presenter, short_text, description, image, is_featured, sort_order
-                 FROM awards ORDER BY sort_order ASC'
+                'SELECT id, title, year, level, presenter, short_text, description, image, source_url, source_label, is_featured, sort_order
+                 FROM awards ORDER BY sort_order ASC, id ASC'
             )->fetchAll();
             json(['awards' => $rows]);
         }
@@ -4681,8 +4681,8 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
         case $key === 'GET admin/awards': {
             require_admin();
             $rows = db()->query(
-                'SELECT id, title, year, level, presenter, short_text, description, image, is_featured, sort_order
-                 FROM awards ORDER BY sort_order ASC'
+                'SELECT id, title, year, level, presenter, short_text, description, image, source_url, source_label, is_featured, sort_order
+                 FROM awards ORDER BY sort_order ASC, id ASC'
             )->fetchAll();
             json(['awards' => $rows]);
         }
@@ -4693,8 +4693,8 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
             $title = field($b, 'title');
             if ($title === '') json(['error' => 'Title is required.'], 422);
             $stmt = db()->prepare(
-                'INSERT INTO awards (title, year, level, presenter, short_text, description, image, is_featured, sort_order)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO awards (title, year, level, presenter, short_text, description, image, source_url, source_label, is_featured, sort_order)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             $stmt->execute([
                 $title,
@@ -4704,6 +4704,8 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
                 field($b, 'short_text') ?: null,
                 field($b, 'description') ?: null,
                 field($b, 'image') ?: null,
+                award_source_url(field($b, 'source_url')),
+                field($b, 'source_label') ?: null,
                 !empty($b['is_featured']) ? 1 : 0,
                 (int) ($b['sort_order'] ?? 0),
             ]);
@@ -4716,7 +4718,7 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
             $title = field($b, 'title');
             if ($title === '') json(['error' => 'Title is required.'], 422);
             $stmt = db()->prepare(
-                'UPDATE awards SET title=?, year=?, level=?, presenter=?, short_text=?, description=?, image=?, is_featured=?, sort_order=?
+                'UPDATE awards SET title=?, year=?, level=?, presenter=?, short_text=?, description=?, image=?, source_url=?, source_label=?, is_featured=?, sort_order=?
                  WHERE id=?'
             );
             $stmt->execute([
@@ -4727,6 +4729,8 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
                 field($b, 'short_text') ?: null,
                 field($b, 'description') ?: null,
                 field($b, 'image') ?: null,
+                award_source_url(field($b, 'source_url')),
+                field($b, 'source_label') ?: null,
                 !empty($b['is_featured']) ? 1 : 0,
                 (int) ($b['sort_order'] ?? 0),
                 (int) $m[1],

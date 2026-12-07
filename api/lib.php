@@ -131,7 +131,7 @@ function ensure_session_version_column(): void
  * request after a deploy, db_auto_migrate() notices the stored version is behind
  * and runs every *_ensure_schema() once; afterwards it's a single cheap SELECT.
  */
-const APP_SCHEMA_VERSION = 20261130; // yyyymmdd + seq — raise on each schema change
+const APP_SCHEMA_VERSION = 20261207; // yyyymmdd + seq — raise on each schema change
 
 /**
  * One-shot, version-gated auto-migration. Runs on app bootstrap: if the DB's
@@ -167,7 +167,7 @@ function db_auto_migrate(): void
                     'ecosystem_ensure_schema', 'ecosystem_shared_ensure_schema', 'referral_ensure_schema',
                     'mail_queue_ensure_schema', 'password_reset_ensure_schema', 'research_ensure_schema',
                     'sponsor_jobs_ensure_schema', 'events_ensure_schema', 'fellow_ops_ensure_schema',
-                    'donations_ensure_schema', 'fellow_school_calls_ensure_schema', 'post_engagement_ensure_schema', 'post_shares_ensure_schema', 'careers_ensure_schema', 'posts_ensure_schema',
+                    'donations_ensure_schema', 'fellow_school_calls_ensure_schema', 'post_engagement_ensure_schema', 'post_shares_ensure_schema', 'careers_ensure_schema', 'posts_ensure_schema', 'awards_ensure_schema', 'media_handoff_20261204_seed',
                 ] as $fn) {
                     if (function_exists($fn)) {
                         try { $fn(); } catch (Throwable $e) { if (app_debug()) error_log("db_auto_migrate $fn: " . $e->getMessage()); }
@@ -11988,4 +11988,83 @@ function post_referrers(int $days = 30, int $limit = 8): array
         $out[] = ['source' => $label, 'opens' => $n, 'share' => $total > 0 ? round($n * 100 / $total) : 0];
     }
     return ['sources' => $out, 'total' => $total];
+}
+
+
+/* ---------------------------------------------------------------------------
+ * Awards: optional clickable source ("Official Nassau County announcement - ...").
+ * Self-healing: guarded ALTERs, then the 2026-12-04 handoff citation is added once.
+ * ------------------------------------------------------------------------- */
+function awards_ensure_schema(): void
+{
+    static $ready = false;
+    if ($ready) return;
+    $pdo = db();
+    try {
+        // Table not created yet (fresh install before db/awards.sql) - nothing to heal.
+        $t = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'awards'")->fetchColumn();
+        if ($t === 0) return;
+        $has = static function (string $col) use ($pdo): bool {
+            $q = $pdo->prepare("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'awards' AND COLUMN_NAME = ?");
+            $q->execute([$col]);
+            return (int) $q->fetchColumn() > 0;
+        };
+        if (!$has('source_url'))   $pdo->exec('ALTER TABLE awards ADD COLUMN source_url VARCHAR(500) DEFAULT NULL');
+        if (!$has('source_label')) $pdo->exec('ALTER TABLE awards ADD COLUMN source_label VARCHAR(200) DEFAULT NULL');
+
+        // Developer handoff 2026-12-04, Fix B. Insert-once: matched on title + year so an
+        // admin edit (e.g. adding the source link) is never overwritten on a later deploy.
+        $title = 'Nassau County Legislature Citation — Gift of Writing Foundation';
+        $q = $pdo->prepare('SELECT COUNT(*) FROM awards WHERE title = ? AND year = ?');
+        $q->execute([$title, '2024']);
+        if ((int) $q->fetchColumn() === 0) {
+            $pdo->prepare(
+                'INSERT INTO awards (title, year, level, presenter, short_text, description, image, is_featured, sort_order, source_label)
+                 VALUES (?, ?, ?, ?, ?, ?, NULL, 0, 5, ?)'
+            )->execute([
+                $title, '2024', 'County',
+                'Legislators Carrié Solages and Siela A. Bynoe',
+                'Received at the Gift of Writing Foundation’s 11th Annual Fundraising Gala at Westbury Manor, March 15, 2024.',
+                'On March 15, 2024, Frantz Coutard received a Nassau County Legislature Citation during the Gift of Writing Foundation’s 11th Annual Fundraising Gala at Westbury Manor. The recognition was presented by Legislators Carrié Solages and Siela A. Bynoe. Coutard previously served as President of the Gift of Writing Foundation.',
+                'Official Nassau County announcement — March 19, 2024',
+            ]);
+        }
+        $ready = true;
+    } catch (Throwable $e) {
+        if (app_debug()) error_log('awards_ensure_schema: ' . $e->getMessage());
+    }
+}
+
+/* Developer handoff 2026-12-04, Fix A: the Radio Télé Solidarité panel in the Media Center.
+ * Insert-once on title, so the admin can add the source link / image afterwards. */
+function media_handoff_20261204_seed(): void
+{
+    static $ready = false;
+    if ($ready) return;
+    $pdo = db();
+    try {
+        $t = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_items'")->fetchColumn();
+        if ($t === 0) return;
+        $title = 'Haitian Entrepreneurship and Business Leadership Panel — Radio Télé Solidarité';
+        $q = $pdo->prepare('SELECT COUNT(*) FROM media_items WHERE title = ?');
+        $q->execute([$title]);
+        if ((int) $q->fetchColumn() === 0) {
+            $copy = 'In November 2020, Frantz Coutard participated in a Radio Télé Solidarité panel discussion on Haitian entrepreneurship, business development and the Haitian business community in New York.';
+            $pdo->prepare(
+                "INSERT INTO media_items (title, type, summary, body, image, link_url, published_at, is_featured, sort_order)
+                 VALUES (?, 'interview', ?, ?, NULL, NULL, '2020-11-22', 0, 20)"
+            )->execute([$title, $copy, $copy]);
+        }
+        $ready = true;
+    } catch (Throwable $e) {
+        if (app_debug()) error_log('media_handoff_20261204_seed: ' . $e->getMessage());
+    }
+}
+
+/* A source link must be a real http(s) URL - anything else (javascript:, data:, bare text) is dropped. */
+function award_source_url(string $url): ?string
+{
+    $url = trim($url);
+    if ($url === '' || strlen($url) > 500) return null;
+    return preg_match('#^https?://[^\s<>"\']+$#i', $url) === 1 ? $url : null;
 }

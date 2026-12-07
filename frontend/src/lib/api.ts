@@ -273,6 +273,8 @@ export interface AwardRow {
   short_text: string | null
   description: string | null
   image: string | null
+  source_url?: string | null
+  source_label?: string | null
   is_featured: number
   sort_order: number
 }

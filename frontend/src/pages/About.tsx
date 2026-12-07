@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useSeo } from '../hooks/useSeo'
 import { api, type Post } from '../lib/api'
 import { PERSON_ID, SITE_ORIGIN } from '../lib/seoIdentity'
@@ -16,7 +16,15 @@ const beliefs = [
   'Success should be measured by the lives impacted.',
 ]
 
-const journeyMilestones = [
+interface Milestone {
+  year: string
+  title: string
+  copy: string
+  /* Internal cross-links to the page that holds the evidence for this milestone. */
+  links?: { to: string; label: string }[]
+}
+
+const journeyMilestones: Milestone[] = [
   {
     year: '1997',
     title: 'Arrived in the United States',
@@ -33,6 +41,22 @@ const journeyMilestones = [
     copy: 'He started with a clear problem to solve: local businesses needed affordable visibility inside the communities they served.',
   },
   {
+    /* Developer handoff 2026-12-04, Fix A. Participation is personally confirmed by Frantz;
+       the recording itself has not been independently reviewed. */
+    year: 'November 2020',
+    title: 'Radio Télé Solidarité entrepreneurship panel',
+    copy: 'Frantz participated in a Radio Télé Solidarité panel discussion on Haitian entrepreneurship, business development and the Haitian business community in New York.',
+    links: [{ to: '/media', label: 'See it in the Media Center' }],
+  },
+  {
+    /* Developer handoff 2026-12-04, Fix B. Do not imply the citation was awarded for the
+       presidency: that is not established, and the tenure dates are not confirmed. */
+    year: 'March 2024',
+    title: 'Nassau County Legislature Citation',
+    copy: 'At the Gift of Writing Foundation’s 11th Annual Fundraising Gala at Westbury Manor, Frantz received a Nassau County Legislature Citation, presented by Legislators Carrié Solages and Siela A. Bynoe. He previously served as President of the Gift of Writing Foundation.',
+    links: [{ to: '/awards', label: 'See it on Awards & Recognition' }],
+  },
+  {
     year: 'January 2026',
     title: 'TrendCatch Network is born',
     copy: 'After years of learning and development, the vision expanded into a broader ecosystem built around commerce, connection, and community impact.',
@@ -41,6 +65,7 @@ const journeyMilestones = [
 
 export default function About() {
   const [posts, setPosts] = useState<Post[]>([])
+  const { hash } = useLocation()
 
   useSeo({
     title: 'About',
@@ -62,7 +87,12 @@ export default function About() {
 
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [])
+    // Deep links such as /about#milestones (from the Awards page) land on that section.
+    if (hash) {
+      const t = window.setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400)
+      return () => window.clearTimeout(t)
+    }
+  }, [hash])
 
   // The author bio links to what he has written: every article is reachable from here.
   useEffect(() => {
@@ -148,7 +178,7 @@ export default function About() {
       <div className="wrap"><div className="sec-divider" /></div>
 
       {/* ---------- Milestones ---------- */}
-      <section className="block">
+      <section className="block" id="milestones">
         <div className="wrap">
           <div className="block__head reveal">
             <div className="section-title"><span className="ln l" /><h2 className="gold-text">Key Milestones</h2><span className="ln r" /></div>
@@ -160,6 +190,9 @@ export default function About() {
                 <span className="about-timeline__year">{item.year}</span>
                 <h3>{item.title}</h3>
                 <p>{item.copy}</p>
+                {item.links?.map((l) => (
+                  <p key={l.to}><Link to={l.to}>{l.label}</Link></p>
+                ))}
               </article>
             ))}
           </div>

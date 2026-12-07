@@ -15,6 +15,8 @@ function mapRow(r: AwardRow): Award {
     short: r.short_text ?? '',
     detail: r.description ?? '',
     image: r.image ?? '',
+    sourceUrl: r.source_url ?? undefined,
+    sourceLabel: r.source_label ?? undefined,
     featured: !!r.is_featured,
   }
 }
@@ -56,11 +58,23 @@ function StatIcon({ name }: { name: string }) {
   return <svg {...common}><path d="M12 3l2.5 6.2 6.7.5-5.1 4.3 1.6 6.5L12 17.6 6.3 20.5l1.6-6.5-5.1-4.3 6.7-.5z" /></svg>
 }
 
+/* Neutral seal for a record that has no authorized photo yet - never a stand-in picture of the document. */
+function AwardSeal() {
+  return (
+    <span className="award-card__noimg" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.1}><circle cx="12" cy="11" r="6" /><path d="M12 8l.9 1.9 2.1.3-1.5 1.5.35 2.1L12 13.9l-1.9.9.35-2.1L9 11.2l2.1-.3z" fill="currentColor" stroke="none" /><path d="M8.5 17l-1 4 4.5-2 4.5 2-1-4" /></svg>
+      <small>Official citation</small>
+    </span>
+  )
+}
+
 function AwardCard({ award, onOpen }: { award: Award; onOpen: (a: Award) => void }) {
   return (
     <article className="glass award-card reveal">
       <button className="award-card__frame" onClick={() => onOpen(award)} aria-label={`View ${award.name}`}>
-        <img src={award.image} alt={award.name} loading="lazy" decoding="async" />
+        {award.image
+          ? <img src={award.image} alt={award.name} loading="lazy" decoding="async" />
+          : <AwardSeal />}
         <span className="award-card__year">{award.year}</span>
       </button>
       <div className="award-card__body">
@@ -225,7 +239,7 @@ export default function Awards() {
               </a>.
             </p>
             <p className="sub">
-              Learn the story behind the honors on the <Link to="/about">About page</Link>, or see how the press covers it in the <Link to="/media">Media Center</Link>.
+              Learn the story behind the honors on the <Link to="/about#milestones">About page and biography timeline</Link>, or see how the press covers it in the <Link to="/media">Media Center</Link>.
             </p>
           </div>
         </div>
@@ -283,12 +297,23 @@ export default function Awards() {
             <button className="award-modal__close" onClick={() => setActive(null)} aria-label="Close">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth={2}><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
-            <div className="award-modal__img"><img src={active.image} alt={active.name} /></div>
+            <div className="award-modal__img">{active.image ? <img src={active.image} alt={active.name} /> : <AwardSeal />}</div>
             <div className="award-modal__body">
               <span className="award-card__level">{active.level} · {active.year}</span>
               <h3 className="gold-text">{active.name}</h3>
               {active.presenter && <div className="award-modal__by">{active.presenter}</div>}
               <p>{active.detail}</p>
+              {active.sourceUrl && (
+                <p className="award-modal__source">
+                  Source:{' '}
+                  <a href={active.sourceUrl} target="_blank" rel="noopener noreferrer">{active.sourceLabel || 'Official source'}</a>
+                </p>
+              )}
+              {/Gift of Writing/i.test(active.name) ? (
+                <p className="award-modal__source">
+                  See it on the <Link to="/about#milestones" onClick={() => setActive(null)}>biography timeline</Link>.
+                </p>
+              ) : null}
             </div>
           </div>
         </div>

@@ -191,7 +191,10 @@ export default function Media() {
         <div className="wrap">
           <div className="block__head reveal">
             <div className="section-title"><span className="ln l" /><h2 className="gold-text">Featured Assets</h2><span className="ln r" /></div>
-            <p className="sub">Highlights from the growing media archive.</p>
+            <p className="sub">
+              Highlights from the growing media archive. For the full story, see the <Link to="/about#milestones">biography timeline</Link> and{' '}
+              <Link to="/awards">Awards &amp; Recognition</Link>.
+            </p>
           </div>
           <div className="blog-list-grid media-list">
             {(featured ? [featured, ...uniqueItems.filter((item) => item !== featured)] : uniqueItems).map((item) => (

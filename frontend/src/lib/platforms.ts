@@ -17,9 +17,9 @@ export const platforms: Platform[] = [
   },
   {
     name: 'TrendCatch Player Technology',
-    tag: 'Innovation Layer',
+    tag: 'Digital Signage Technology',
     copy:
-      'A developing platform referenced in the broader TrendCatch ecosystem, built to support interactive participation, loyalty, and future community-facing experiences.',
+      'A digital signage management platform developed by Frantz Coutard that enables businesses to remotely manage content, promotional campaigns and advertisements across compatible screens. It forms a core technology layer of the Trend Catch Network local commerce ecosystem.',
   },
   {
     name: 'Unlock A Cause',

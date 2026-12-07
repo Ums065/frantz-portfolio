@@ -133,10 +133,10 @@ const ventureCards: VentureCard[] = [
   },
   {
     title: 'TrendCatch Player',
-    copy: 'Powering any screen with remote content updates and live engagement.',
+    copy: 'A digital signage management platform developed by Frantz Coutard that enables businesses to remotely manage content, promotional campaigns and advertisements across compatible screens. It forms a core technology layer of the Trend Catch Network local commerce ecosystem.',
     tag: 'Proprietary Technology',
     media: `${buildingNowBase}/8.webp`,
-    highlights: ['Any Screen', 'Remote Control', 'Global', 'Real-Time'],
+    highlights: ['Digital Signage', 'Remote Management', 'Campaigns', 'Advertising'],
   },
 ]
 

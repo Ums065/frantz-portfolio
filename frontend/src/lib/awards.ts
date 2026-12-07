@@ -11,7 +11,10 @@ export interface Award {
   presenter?: string
   short: string
   detail: string
-  image: string
+  image: string // '' = no authorized photo yet; the page shows a neutral seal instead
+  /* Optional clickable source for the record (official announcement, public resolution…). */
+  sourceUrl?: string
+  sourceLabel?: string
   featured?: boolean
 }
 
@@ -74,6 +77,21 @@ export const awards: Award[] = [
     detail:
       'Honored by Nassau County Executive Bruce Blakeman for contributions to cultural diversity, community engagement, and support of the Haitian and Creole communities — acknowledging a role in promoting community unity, cultural awareness, and public engagement.',
     image: `${A}/nassau-cultural.webp`,
+  },
+  {
+    /* Developer handoff 2026-12-04, Fix B. Separate from the 2025 Jazz Créole citation below.
+       No photo yet: only an authentic, authorized image may be added. The source link is
+       added once the client supplies the official Nassau County announcement URL. */
+    id: 'nassau-legislature-gift-of-writing',
+    name: 'Nassau County Legislature Citation — Gift of Writing Foundation',
+    year: '2024',
+    level: 'County',
+    presenter: 'Legislators Carrié Solages and Siela A. Bynoe',
+    short: 'Received at the Gift of Writing Foundation’s 11th Annual Fundraising Gala at Westbury Manor, March 15, 2024.',
+    detail:
+      'On March 15, 2024, Frantz Coutard received a Nassau County Legislature Citation during the Gift of Writing Foundation’s 11th Annual Fundraising Gala at Westbury Manor. The recognition was presented by Legislators Carrié Solages and Siela A. Bynoe. Coutard previously served as President of the Gift of Writing Foundation.',
+    image: '',
+    sourceLabel: 'Official Nassau County announcement — March 19, 2024',
   },
   {
     id: 'nassau-legislature',

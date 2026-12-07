@@ -104,26 +104,36 @@ export const projectShowcase: ProjectFeature[] = [
   },
   {
     title: 'TrendCatch Player Technology',
-    status: 'In development',
-    summary: 'A developing engagement layer within the TrendCatch ecosystem.',
-    detail: 'A future-facing platform concept designed to extend the brand into interactive participation, loyalty, and community-led digital experiences.',
+    status: 'Core technology',
+    summary: 'A digital signage management platform developed by Frantz Coutard that enables businesses to remotely manage content, promotional campaigns and advertisements across compatible screens. It forms a core technology layer of the Trend Catch Network local commerce ecosystem.',
+    detail: 'A digital signage management platform developed by Frantz Coutard that enables businesses to remotely manage content, promotional campaigns and advertisements across compatible screens. It forms a core technology layer of the Trend Catch Network local commerce ecosystem.',
     image: '/assets/abstract-gold-network.webp',
     highlights: [
-      'Interactive engagement',
-      'Loyalty and rewards',
-      'Community-led experiences',
+      'Digital signage',
+      'Remote content management',
+      'Promotional campaigns and advertisements',
     ],
     metrics: [
-      { label: 'Focus', value: 'Engagement' },
+      { label: 'Focus', value: 'Digital signage' },
       { label: 'Format', value: 'Platform' },
-      { label: 'Status', value: 'Concept' },
+      { label: 'Role', value: 'Core technology layer' },
     ],
-    action: 'Follow future updates',
+    action: 'Explore the ecosystem',
     href: '/#community',
   },
 ]
 
 export const mediaShowcase: MediaFeature[] = [
+  {
+    // Developer handoff 2026-12-04, Fix A. No image or source link until an authorized photo / URL is supplied.
+    title: 'Haitian Entrepreneurship and Business Leadership Panel — Radio Télé Solidarité',
+    type: 'Interview',
+    summary: 'In November 2020, Frantz Coutard participated in a Radio Télé Solidarité panel discussion on Haitian entrepreneurship, business development and the Haitian business community in New York.',
+    detail: 'In November 2020, Frantz Coutard participated in a Radio Télé Solidarité panel discussion on Haitian entrepreneurship, business development and the Haitian business community in New York.',
+    image: '',
+    href: '',
+    published: '2020-11-22',
+  },
   {
     title: 'Founder keynote reel',
     type: 'Video',

@@ -2403,7 +2403,7 @@ function UserDetailModal({
 /* ---------------- Awards management (CRUD + image upload) ---------------- */
 const emptyAward: AwardRow = {
   id: 0, title: '', year: '', level: 'Business', presenter: '', short_text: '',
-  description: '', image: '', is_featured: 0, sort_order: 0,
+  description: '', image: '', source_url: '', source_label: '', is_featured: 0, sort_order: 0,
 }
 const LEVELS = ['National', 'Federal', 'State', 'County', 'Nonprofit', 'Business']
 
@@ -2505,6 +2505,11 @@ function AwardsAdmin() {
 
             <div className="field"><label>Full description</label>
               <textarea className="fld-area" style={{ minHeight: 120 }} value={editing.description ?? ''} onChange={(e) => set({ description: e.target.value })} /></div>
+
+            <div className="field"><label>Source link (optional)</label>
+              <input type="url" value={editing.source_url ?? ''} onChange={(e) => set({ source_url: e.target.value })} placeholder="https://… official announcement or record" /></div>
+            <div className="field"><label>Source link text (optional)</label>
+              <input type="text" value={editing.source_label ?? ''} onChange={(e) => set({ source_label: e.target.value })} placeholder="e.g. Official Nassau County announcement — March 19, 2024" /></div>
 
             <div className="field"><label>Image</label>
               <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
