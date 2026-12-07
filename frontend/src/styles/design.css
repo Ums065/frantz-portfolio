@@ -4115,9 +4115,22 @@ section#challenge .challenge-features .ns-gain p {
 @media (prefers-reduced-motion: reduce) {
   .press-fab, .press-fab::before { animation: none; }
 }
+/* Phones: the two floating buttons used to read as one crowded blob over the page content.
+   The press button becomes a compact round icon (the count is a badge) stacked neatly
+   above the language pill, both clear of the iOS home bar. */
 @media (max-width: 640px) {
-  .press-fab { right: 12px; bottom: 66px; padding: 9px 13px; }
+  .press-fab {
+    right: 12px; bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    width: 44px; height: 44px; padding: 0; gap: 0; justify-content: center;
+    overflow: visible; animation: none;
+  }
+  .press-fab::before { display: none; }
   .press-fab__txt { display: none; }
+  .press-fab__star { font-size: 18px; }
+  .press-fab__count {
+    position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 10px;
+    box-shadow: 0 0 0 2px #0b0b0b;
+  }
 }
 
 /* ---- Fellow Sponsorship CRM ---- */

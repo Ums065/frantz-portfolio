@@ -90,7 +90,7 @@ export default function PressWidget() {
   return (
     <>
       {/* Floating trigger, pinned just above the language toggle. */}
-      <button type="button" className="press-fab" onClick={() => setOpen(true)} title="Press & Media">
+      <button type="button" className="press-fab" onClick={() => setOpen(true)} title="Press & Media" aria-label={`Featured In: press and media (${items.length})`}>
         <span className="press-fab__star" aria-hidden="true">★</span>
         <span className="press-fab__txt">Featured In</span>
         <span className="press-fab__count">{items.length}</span>

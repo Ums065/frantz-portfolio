@@ -278,7 +278,12 @@ const LANG_CSS = `
   letter-spacing: .06em; padding: 5px 11px; border-radius: 999px; cursor: pointer; transition: all .2s; line-height: 1; }
 .fc-lang__seg:hover:not(.is-active) { color: #fff; background: rgba(201,168,76,0.15); }
 .fc-lang__seg.is-active { background: linear-gradient(180deg, #f6e2a8, #c9a84c); color: #1c1a14; box-shadow: 0 2px 8px -2px rgba(201,168,76,0.6); }
-@media (max-width: 640px) { .fc-lang { right: 12px; bottom: 12px; } .fc-lang__pill { padding: 5px 6px 5px 10px; } }
+@media (max-width: 640px) {
+  .fc-lang { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .fc-lang__pill { padding: 4px; gap: 0; }
+  .fc-lang__globe { display: none; }
+  .fc-lang__seg { padding: 5px 10px; }
+}
 `
 
 /** Site-wide floating language widget, pinned bottom-right on every page. */
