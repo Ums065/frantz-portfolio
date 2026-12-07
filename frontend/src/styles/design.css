@@ -4317,3 +4317,25 @@ section#challenge .challenge-features .ns-gain p {
   text-decoration: none;
 }
 .skip-link:focus { top: 12px; outline: 2px solid #fff; outline-offset: 2px; }
+
+
+/* ============================================================
+   RESPONSIVE SAFETY NET (phones + small tablets)
+   .btn is nowrap, so a long label ("Student Impact Challenge: See the Rules & Enter",
+   "Download Kit (PDF, about 42 MB)") made its button wider than the screen: it ran
+   edge to edge and clipped on both sides, and grid parents stretched with it.
+   Wrapping only happens when a label does not fit, so short labels are unchanged.
+   ============================================================ */
+@media (max-width: 900px) {
+  .btn { white-space: normal; text-align: center; line-height: 1.35; max-width: 100%; }
+  /* Grid/flex children default to min-width:auto, which lets one wide child blow the track out. */
+  .tri > *, .sponsor-hero__grid > *, .hero__ctas > *, .sponsor-actions > * { min-width: 0; }
+}
+@media (max-width: 640px) {
+  .btn { letter-spacing: 0.1em; padding-left: 18px; padding-right: 18px; }
+  .btn--sm { letter-spacing: 0.08em; }
+}
+@media (max-width: 640px) {
+  /* Avoid a lone word ("INC.") dangling on its own line in centred hero copy and headings. */
+  .hero__titles, .hero__mission, .page-hero__title, .page-hero__lead, .block__head h2, .block__head .sub { text-wrap: balance; }
+}
