@@ -107,9 +107,11 @@ Options -Indexes
   # otherwise the stale static frontend/dist/sitemap.xml would win.
   RewriteRule ^sitemap\.xml$ sitemap.php [L]
 
-  # /partner is now the dynamic React page (falls through to the SPA below).
-  # /player keeps serving the static Our Partners snapshot from the build.
-  RewriteRule ^player/?$ frontend/dist/partner.html [L]
+  # /partner is the dynamic React page (falls through to the SPA below). The old static
+  # Wix snapshot that used to live at /player carried unverified sponsors and counters; it is
+  # gone, and its old URLs now point at the real page.
+  RewriteRule ^player/?$ /partner [R=301,L]
+  RewriteRule ^partner.html$ /partner [R=301,L]
 
   # Serve build assets from frontend/dist.
   RewriteRule ^assets/(.*)$ frontend/dist/assets/$1 [L]

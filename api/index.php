@@ -3609,7 +3609,7 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
         case $key === 'GET admin/partners/settings': {
             require_admin();
             partners_ensure_schema();
-            json(['page' => partner_page_payload()]);
+            json(['page' => partner_page_payload(true)]);
         }
 
         case $key === 'PUT admin/partners/settings': {
@@ -3624,10 +3624,10 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
             $v = partner_values_from_body(body());
             if ($v['name'] === '') json(['error' => 'Partner name is required.'], 422);
             $stmt = db()->prepare(
-                'INSERT INTO partners (name, logo_url, partner_type, industry, borough, county, location, partner_since, website, blurb, is_featured, is_media_partner, status, sort_order)
-                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+                'INSERT INTO partners (name, logo_url, category, partner_type, initiative, initiative_status, affiliated_entity, industry, borough, county, location, partner_since, end_date, website, blurb, internal_notes, is_featured, is_media_partner, approval_status, status, sort_order)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
             );
-            $stmt->execute([$v['name'], $v['logo_url'], $v['partner_type'], $v['industry'], $v['borough'], $v['county'], $v['location'], $v['partner_since'], $v['website'], $v['blurb'], $v['is_featured'], $v['is_media_partner'], $v['status'], $v['sort_order']]);
+            $stmt->execute([$v['name'], $v['logo_url'], $v['category'], $v['partner_type'], $v['initiative'], $v['initiative_status'], $v['affiliated_entity'], $v['industry'], $v['borough'], $v['county'], $v['location'], $v['partner_since'], $v['end_date'], $v['website'], $v['blurb'], $v['internal_notes'], $v['is_featured'], $v['is_media_partner'], $v['approval_status'], $v['status'], $v['sort_order']]);
             json(['id' => (int) db()->lastInsertId(), 'message' => 'Partner created.'], 201);
         }
 
@@ -3637,10 +3637,19 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
             $v = partner_values_from_body(body());
             if ($v['name'] === '') json(['error' => 'Partner name is required.'], 422);
             $stmt = db()->prepare(
-                'UPDATE partners SET name=?, logo_url=?, partner_type=?, industry=?, borough=?, county=?, location=?, partner_since=?, website=?, blurb=?, is_featured=?, is_media_partner=?, status=?, sort_order=? WHERE id=?'
+                'UPDATE partners SET name=?, logo_url=?, category=?, partner_type=?, initiative=?, initiative_status=?, affiliated_entity=?, industry=?, borough=?, county=?, location=?, partner_since=?, end_date=?, website=?, blurb=?, internal_notes=?, is_featured=?, is_media_partner=?, approval_status=?, status=?, sort_order=? WHERE id=?'
             );
-            $stmt->execute([$v['name'], $v['logo_url'], $v['partner_type'], $v['industry'], $v['borough'], $v['county'], $v['location'], $v['partner_since'], $v['website'], $v['blurb'], $v['is_featured'], $v['is_media_partner'], $v['status'], $v['sort_order'], (int) $m[1]]);
+            $stmt->execute([$v['name'], $v['logo_url'], $v['category'], $v['partner_type'], $v['initiative'], $v['initiative_status'], $v['affiliated_entity'], $v['industry'], $v['borough'], $v['county'], $v['location'], $v['partner_since'], $v['end_date'], $v['website'], $v['blurb'], $v['internal_notes'], $v['is_featured'], $v['is_media_partner'], $v['approval_status'], $v['status'], $v['sort_order'], (int) $m[1]]);
             json(['message' => 'Partner updated.']);
+        }
+
+        // Quick approve / un-approve from the list: the owner's sign-off on a public record.
+        case $method === 'PUT' && preg_match('#^admin/partner/(\d+)/approval$#', $route, $m) === 1: {
+            require_admin();
+            partners_ensure_schema();
+            $approved = !empty(body()['approved']);
+            db()->prepare('UPDATE partners SET approval_status = ? WHERE id = ?')->execute([$approved ? 'approved' : 'pending', (int) $m[1]]);
+            json(['message' => $approved ? 'Approved: now public.' : 'Set back to pending: hidden from the public page.']);
         }
 
         case $method === 'DELETE' && preg_match('#^admin/partner/(\d+)$#', $route, $m) === 1: {

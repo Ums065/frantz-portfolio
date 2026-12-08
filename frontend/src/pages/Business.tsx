@@ -308,7 +308,7 @@ export default function Business() {
             </form>
           ) : (
             <form onSubmit={doRegister} style={{ padding: '18px 30px 30px', display: 'grid', gap: 14 }}>
-              <div><label style={labelS}>Business name *</label><input data-fld="business_name" style={{ ...inputS, ...errBorder('business_name') }} required value={f.business_name} onChange={(e) => { setF({ ...f, business_name: e.target.value }); clrErr('business_name') }} placeholder="e.g. Barclays Center" /><FErr name="business_name" /></div>
+              <div><label style={labelS}>Business name *</label><input data-fld="business_name" style={{ ...inputS, ...errBorder('business_name') }} required value={f.business_name} onChange={(e) => { setF({ ...f, business_name: e.target.value }); clrErr('business_name') }} placeholder="e.g. Corner Bakery" /><FErr name="business_name" /></div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(150px,100%), 1fr))', gap: 12 }}>
                 <div><label style={labelS}>Category</label><input style={inputS} value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} placeholder="Retail, Food, Healthcare…" /></div>
                 <div><label style={labelS}>Borough / County</label><input style={inputS} value={f.borough} onChange={(e) => setF({ ...f, borough: e.target.value })} placeholder="Bronx, Brooklyn…" /></div>

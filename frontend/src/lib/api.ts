@@ -279,21 +279,34 @@ export interface AwardRow {
   sort_order: number
 }
 
+export type PartnerCategory = 'featured' | 'community' | 'technology' | 'affiliated' | 'internal'
 export interface PartnerRow {
   id: number
   name: string
   logo_url: string | null
+  /** Relationship category: decides which section of /partner the record appears in. */
+  category?: PartnerCategory
+  /** The public designation / event-specific role, e.g. "Community Event Host". */
   partner_type: string | null
+  initiative?: string | null
+  initiative_status?: 'completed' | 'planned' | null
+  affiliated_entity?: string | null
   industry: string | null
   borough: string | null
   county: string | null
   location: string | null
   partner_since: string | null
+  end_date?: string | null
   website: string | null
   blurb: string | null
   is_featured: number
   is_media_partner: number
   status?: string
+  /** Admin-only: records are hidden from the public page until approved. */
+  approval_status?: 'pending' | 'approved'
+  /** Admin-only private verification notes. Never returned by the public endpoint. */
+  internal_notes?: string | null
+  is_historical?: number
   sort_order: number
   /** Where the row came from: admin `partners` table, or a live dashboard profile. */
   source?: 'admin' | 'founding_sponsor' | 'sponsor' | 'partner'
@@ -308,19 +321,24 @@ export interface PressItem {
   sort_order?: number
   is_active?: number
 }
-export interface PartnerStat { label: string; value: string }
+export interface PartnerImpact {
+  value: string
+  label: string
+  status: 'completed' | 'planned' | ''
+  as_of: string
+  /** Admin-only. The public endpoint returns approved figures only. */
+  approved?: boolean
+  internal_note?: string
+}
 export interface PartnerPage {
-  hero: { title: string; subtitle: string; tagline: string; image?: string }
-  stats: PartnerStat[]
+  hero: { headline: string; subtext: string; image?: string }
+  intro: { heading: string; text: string; paragraphs: string[]; quote: string; quote_author: string }
+  impact: PartnerImpact[]
   cta: { title: string; text: string; button_label: string; button_link: string }
 }
 export interface PartnersPayload {
   page: PartnerPage
   partners: PartnerRow[]
-  types: string[]
-  industries: string[]
-  boroughs: string[]
-  counties: string[]
 }
 
 export interface MediaRow {

@@ -131,7 +131,7 @@ function ensure_session_version_column(): void
  * request after a deploy, db_auto_migrate() notices the stored version is behind
  * and runs every *_ensure_schema() once; afterwards it's a single cheap SELECT.
  */
-const APP_SCHEMA_VERSION = 20261207; // yyyymmdd + seq — raise on each schema change
+const APP_SCHEMA_VERSION = 20261208; // yyyymmdd + seq — raise on each schema change
 
 /**
  * One-shot, version-gated auto-migration. Runs on app bootstrap: if the DB's
@@ -3621,6 +3621,26 @@ function partners_ensure_schema(): void
             updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
     );
+    /* Dec 2026 partnerships brief: every record is categorised, carries an approval state
+       and private notes. Added by guarded ALTER so installs that already ran the CREATE above
+       pick the columns up (the CREATE is only ever executed once per database). */
+    $newCols = [
+        'category'          => "VARCHAR(20) NOT NULL DEFAULT 'community'",   // featured | community | technology | affiliated | internal
+        'initiative'        => 'VARCHAR(200) DEFAULT NULL',
+        'initiative_status' => 'VARCHAR(12) DEFAULT NULL',                    // completed | planned
+        'affiliated_entity' => 'VARCHAR(160) DEFAULT NULL',
+        'end_date'          => 'VARCHAR(12) DEFAULT NULL',                    // year; a past one marks the card historical
+        'approval_status'   => "ENUM('pending','approved') NOT NULL DEFAULT 'pending'",
+        'internal_notes'    => 'TEXT DEFAULT NULL',                           // verification evidence — never public
+    ];
+    try {
+        $have = $pdo->query("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'partners'")->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($newCols as $col => $def) {
+            if (!in_array($col, $have, true)) $pdo->exec("ALTER TABLE partners ADD COLUMN `$col` $def");
+        }
+    } catch (Throwable $e) {
+        if (app_debug()) error_log('partners columns: ' . $e->getMessage());
+    }
     $ready = true;
     partner_seed_defaults();
 }
@@ -3638,117 +3658,197 @@ function partner_setting_set(string $key, string $value): void
         ->execute([$key, $value]);
 }
 
-/** Seed the partner directory + page content once (no-op if data already present). */
-function partner_seed_defaults(): void
+/* The wording supplied in the Dec 2026 partnerships brief. One source for the migration, a
+   fresh install, and the fallback when an admin blanks a field. */
+function partner_copy_defaults(): array
 {
-    $pdo = db();
-    if ((int) $pdo->query('SELECT COUNT(*) FROM partners')->fetchColumn() === 0) {
-        // Mirrors the current /partner page. Logos are added later via the admin
-        // (uploads), so logo_url is left null and the UI shows an initials placeholder.
-        // Columns: name, type, industry, borough, county, location, since, media, featured, blurb
-        $seed = [
-            ['JPMorganChase', 'Founding Partner', 'Financial', 'Manhattan', '', 'New York, NY', '2021', 0, 0, 'Building stronger futures and creating opportunity for all.'],
-            ['EmblemHealth', 'Presenting Sponsor', 'Healthcare', 'Manhattan', '', 'New York, NY', '2023', 0, 1, 'EmblemHealth is committed to improving the health and well-being of our communities through innovative programs and strong partnerships. Impact areas: Health · Education · Youth.'],
-            ['Montefiore', 'Presenting Sponsor', 'Healthcare', 'Bronx', '', 'Bronx, NY', '2022', 0, 0, ''],
-            ['Verizon', 'Presenting Sponsor', 'Technology', 'Manhattan', '', 'New York, NY', '2022', 0, 0, ''],
-            ['Con Edison', 'Presenting Sponsor', 'Utilities', 'Manhattan', '', 'New York, NY', '2022', 0, 0, ''],
-            ['Wells Fargo', 'Presenting Sponsor', 'Financial', 'Manhattan', '', 'New York, NY', '2022', 0, 0, ''],
-            ['PIX11', 'Media Partner', 'Television', 'Manhattan', '', 'New York, NY', '2021', 1, 0, ''],
-            ['1010 WINS', 'Media Partner', 'Radio & News', 'Manhattan', '', 'New York, NY', '2023', 1, 0, ''],
-            ['amNewYork', 'Media Partner', 'Media', 'Manhattan', '', 'New York, NY', '2023', 1, 0, ''],
-            ['Schneps Media', 'Media Partner', 'Media', 'Manhattan', '', 'New York, NY', '2023', 1, 0, ''],
-            ['BronxNet', 'Media Partner', 'Television', 'Bronx', '', 'Bronx, NY', '2022', 1, 0, ''],
-            ['Yonkers Public Schools', 'School Partner', 'Education', '', 'Westchester', 'Yonkers, NY', '2022', 0, 0, '2,800+ Students Engaged · 120+ Interviews Completed'],
-            ['Google', 'Business Partner', 'Technology', 'Manhattan', '', 'New York, NY', '2023', 0, 0, ''],
-            ['Westchester County Government', 'Government Partner', 'Government', '', 'Westchester', 'White Plains, NY', '2022', 0, 0, ''],
-            ['Barclays Center', 'Venue Partner', 'Sports & Entertainment', 'Brooklyn', '', 'Brooklyn, NY', '2023', 0, 0, ''],
-        ];
-        $ins = $pdo->prepare(
-            'INSERT INTO partners (name, partner_type, industry, borough, county, location, partner_since, is_media_partner, is_featured, blurb, status, sort_order)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "published", ?)'
-        );
-        foreach ($seed as $i => $r) {
-            $ins->execute([$r[0], $r[1], $r[2], $r[3] ?: null, $r[4] ?: null, $r[5], $r[6], $r[7], $r[8], $r[9] ?: null, $i]);
-        }
-    }
-    if ((int) $pdo->query('SELECT COUNT(*) FROM partner_settings')->fetchColumn() === 0) {
-        partner_setting_set('hero_title', 'Our Partners');
-        partner_setting_set('hero_subtitle', 'Building Stronger Communities Together');
-        partner_setting_set('hero_tagline', "Every organization displayed here has chosen to invest in innovation, education, entrepreneurship, and stronger local communities. Together, we're creating opportunities that benefit students, schools, businesses, and neighborhoods throughout New York.");
-        partner_setting_set('stats_json', json_encode([
-            ['label' => 'Sponsors', 'value' => '32'],
-            ['label' => 'Schools', 'value' => '145'],
-            ['label' => 'Businesses', 'value' => '680'],
-            ['label' => 'Media Partners', 'value' => '18'],
-            ['label' => 'Government', 'value' => '9'],
-            ['label' => 'Community', 'value' => '11'],
-        ]));
-        partner_setting_set('cta_title', 'Stronger Together');
-        partner_setting_set('cta_text', 'Join the growing network of organizations that are helping us create opportunities, inspire students, and build stronger communities.');
-        partner_setting_set('cta_button_label', 'Partner With Us');
-        partner_setting_set('cta_button_link', '/contact');
-    }
-    /* One-time: "Partner With Us" is a partnership inquiry, not Challenge sponsorship. It was
-       seeded pointing at the founding-sponsor application, which sent general partners into the
-       Challenge's sponsor form. Move it to the contact page only if it still has that old
-       default; an admin who chose another link keeps it. Recorded in app_meta. */
-    try {
-        $pdo->exec("CREATE TABLE IF NOT EXISTS app_meta (meta_key VARCHAR(64) NOT NULL PRIMARY KEY, meta_value VARCHAR(255) DEFAULT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-        $done = $pdo->query("SELECT meta_value FROM app_meta WHERE meta_key = 'partner_cta_to_contact' LIMIT 1")->fetchColumn();
-        if (!$done) {
-            $cur = (string) partner_setting_get('cta_button_link', '');
-            if (in_array(rtrim($cur, '/'), ['/become-a-founding-sponsor', '/new-school/become-a-founding-sponsor'], true)) {
-                partner_setting_set('cta_button_link', '/contact');
-            }
-            $pdo->exec("INSERT INTO app_meta (meta_key, meta_value) VALUES ('partner_cta_to_contact', '1') ON DUPLICATE KEY UPDATE meta_value = '1'");
-        }
-    } catch (Throwable $e) {
-        if (app_debug()) error_log('partner cta migration: ' . $e->getMessage());
-    }
-}
-
-/** Editable page content (hero + impact stats + CTA). */
-function partner_page_payload(): array
-{
-    $stats = json_decode(partner_setting_get('stats_json', '[]'), true);
     return [
-        'hero' => [
-            'title' => partner_setting_get('hero_title', 'Our Partners'),
-            'subtitle' => partner_setting_get('hero_subtitle', 'Building Stronger Communities Together'),
-            'tagline' => partner_setting_get('hero_tagline', ''),
-            'image' => partner_setting_get('hero_image', ''),
-        ],
-        'stats' => is_array($stats) ? $stats : [],
-        'cta' => [
-            'title' => partner_setting_get('cta_title', 'Partner With Us'),
-            'text' => partner_setting_get('cta_text', ''),
-            'button_label' => partner_setting_get('cta_button_label', 'Become a Partner'),
-            'button_link' => partner_setting_get('cta_button_link', '/contact'),
-        ],
+        'hero_headline' => 'Powerful Partnerships. Meaningful Impact.',
+        'hero_subtext' => 'Connecting businesses, institutions and communities to create opportunities, advance innovation and make a lasting difference.',
+        'intro_heading' => 'Partnerships & Strategic Collaborations',
+        'intro_text' => "I believe meaningful progress happens when the right people and organizations work together. Throughout my entrepreneurial journey, I have collaborated with businesses, community organizations, educational institutions and corporate sponsors to advance technological innovation, entrepreneurship and community empowerment.\n\n"
+            . "Through TREND CATCH NETWORK INC., TrendCatch Gives Back Inc. and my personal initiatives, I continue to develop opportunities that connect commercial success with meaningful community impact. This page recognizes organizations that have contributed to our initiatives, participated in our programs or helped bring our vision to life.",
+        'quote_text' => 'Partnership is not simply about placing a logo on a website. It is about what we accomplish together.',
+        'quote_author' => 'Frantz Coutard',
+        'cta_title' => 'Become a Partner',
+        'cta_text' => 'We welcome opportunities to collaborate with organizations that share our commitment to innovation, entrepreneurship, education and community development. Together, we can build solutions, create opportunities and strengthen the communities we serve.',
+        'cta_button_label' => 'Explore Partnership Opportunities',
+        'cta_button_link' => '/contact',
     ];
 }
 
-/** Persist page content from an admin payload; returns the fresh payload. */
+/** Impact figures from the brief. Every one starts UNAPPROVED: the brief says to reconcile
+ *  them against registration, distribution and financial records before public use. */
+function partner_impact_defaults(): array
+{
+    return [
+        ['value' => '500', 'label' => 'Thanksgiving turkeys distributed', 'status' => 'completed', 'as_of' => 'November 2026', 'approved' => false,
+         'internal_note' => 'From prior campaign reporting. Reconcile against distribution records before approving.'],
+        ['value' => '$19,000', 'label' => 'Campaign funding', 'status' => '', 'as_of' => '', 'approved' => false,
+         'internal_note' => 'Internal review. Publish ONLY if Frantz approves a financial disclosure.'],
+        ['value' => '4', 'label' => 'Distribution partners', 'status' => 'completed', 'as_of' => 'Thanksgiving 2026', 'approved' => false,
+         'internal_note' => 'Three churches and the restaurant. Confirm each one actually took part.'],
+        ['value' => '256', 'label' => 'Reservations', 'status' => 'completed', 'as_of' => 'Thanksgiving 2026', 'approved' => false,
+         'internal_note' => 'Reservations, NOT recipients. Keep the label distinct from people served.'],
+        ['value' => '500', 'label' => 'Christmas toys', 'status' => 'planned', 'as_of' => 'December 23, 2026', 'approved' => false,
+         'internal_note' => 'Planned only. Flip to completed after the event, never before.'],
+    ];
+}
+
+/** Candidate relationship records from the brief. Seeded PENDING: nothing here is public until
+ *  the owner approves it. Columns: name, category, designation, initiative, initiative_status,
+ *  since, affiliated_entity, website, blurb, internal_notes. */
+function partner_brief_rows(): array
+{
+    $confirm = 'Exact name and participation to confirm with Frantz before approving.';
+    return [
+        ['Elliot Ifraimoff & Associates, P.C.', 'featured', 'Corporate & Community Impact Sponsor', '', '', '2026', '', '', '', 'Identify the specific 2026 giveaway supported, confirm legal name and logo permission.'],
+        ['Queens Public Library – South Hollis', 'featured', 'Community Event Host', '500 Toys & 500 Smiles toy giveaway, December 23, 2026', 'planned', '2026', '', '', '', 'Planned event: do not describe as completed. Event-specific role only, not a continuing relationship.'],
+        ['Tabernacle of Glory – New York Campus', 'community', 'Community Distribution Partner', 'Thanksgiving 2026 turkey distribution', 'completed', '2026', '', '', '', $confirm],
+        ['Église de Dieu Unissons-Nous', 'community', 'Community Distribution Partner', 'Thanksgiving 2026 turkey distribution', 'completed', '2026', '', '', '', $confirm],
+        ['Abundant Life Church', 'community', 'Community Distribution Partner', 'Thanksgiving 2026 turkey distribution', 'completed', '2026', '', '', '', $confirm],
+        ['Good Taste Restaurant', 'community', 'Local Business & Community Partner', 'Thanksgiving 2026 turkey distribution', 'completed', '2026', '', '', '', 'Also listed as a Digital Signage Client below. Keep the two roles separate.'],
+        ['PS48Q', 'technology', 'Educational Technology Collaboration', '', '', '', '', '', '', 'Check current status and get permission to use the name and logo.'],
+        ['C-Town Supermarket – Queens Village', 'technology', 'Retail Technology Client', '', '', '', '', '', '', 'Check current status and get permission to use the name and logo.'],
+        ['Good Taste Restaurant', 'technology', 'Digital Signage Client', '', '', '', '', '', '', 'Check current status and get permission to use the name and logo.'],
+        ['La P\'tite Baguette', 'technology', 'Digital Signage Client', '', '', '', '', '', '', 'Check current status and get permission to use the name and logo.'],
+        ['Valencia Fitness', 'technology', 'Technology Client', '', '', '', '', '', '', 'Check current status and get permission to use the name and logo.'],
+        ['Flatlands Bakery', 'technology', 'Digital Signage Client', '', '', '', '', '', '', 'Check current status and get permission to use the name and logo.'],
+        ['Smiley Tax Service', 'technology', 'Technology Client', '', '', '', '', '', '', 'Check current status and get permission to use the name and logo.'],
+        ['Elegance on Varet', 'technology', 'Digital Signage Client', '', '', '', '', '', '', 'Check current status and get permission to use the name and logo.'],
+        ['Ridgewood Savings Bank', 'internal', 'Business Banking Relationship', '', '', '', '', '', '', 'INTERNAL REFERENCE ONLY. Never public unless Frantz approves public use. Not a sponsor.'],
+        ['TREND CATCH NETWORK INC.', 'affiliated', 'Founder-led technology company', '', '', '', '', 'https://trendcatchnetwork.com', 'Founder-led technology, innovation, advertising and community outreach.', 'Founder-affiliated: shown in its own section, never as an independent endorsement.'],
+        ['TrendCatch Gives Back Inc.', 'affiliated', 'Affiliated nonprofit', '', '', '', '', '', 'Affiliated nonprofit focused on community empowerment, charitable initiatives and youth development.', 'Founder-affiliated: shown in its own section, never as an independent endorsement.'],
+    ];
+}
+
+/** Names the old seed put on the public page with no agreement behind them (brief section 04). */
+function partner_unverified_names(): array
+{
+    return ['JPMorganChase', 'JPMorgan Chase', 'EmblemHealth', 'Montefiore', 'Verizon', 'Con Edison', 'Wells Fargo', 'PIX11', '1010 WINS',
+        'amNewYork', 'Schneps Media', 'BronxNet', 'Yonkers Public Schools', 'Google', 'Westchester County Government', 'Barclays Center'];
+}
+
+/** One-time application of the Dec 2026 partnerships brief. Idempotent; recorded in app_meta. */
+function partner_apply_brief(): void
+{
+    $pdo = db();
+    $pdo->exec("CREATE TABLE IF NOT EXISTS app_meta (meta_key VARCHAR(64) NOT NULL PRIMARY KEY, meta_value VARCHAR(255) DEFAULT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $done = $pdo->query("SELECT meta_value FROM app_meta WHERE meta_key = 'partner_brief_20261207' LIMIT 1")->fetchColumn();
+    if ($done) return;
+
+    // 1) Unverified sponsors: an untouched seed row (no logo) is deleted outright; one an admin
+    //    already worked on (has a logo) is quarantined: hidden, pending, internal, dates dropped.
+    $names = partner_unverified_names();
+    $in = implode(',', array_fill(0, count($names), '?'));
+    $pdo->prepare("DELETE FROM partners WHERE name IN ($in) AND (logo_url IS NULL OR logo_url = '')")->execute($names);
+    $pdo->prepare(
+        "UPDATE partners SET status = 'draft', approval_status = 'pending', category = 'internal', is_featured = 0, partner_since = NULL,
+                internal_notes = CONCAT(COALESCE(internal_notes, ''), ' [Quarantined Dec 2026: unverified claim, no agreement or publication approval on file.]')
+         WHERE name IN ($in)"
+    )->execute($names);
+
+    // 2) The brief's candidate records, pending approval. Skip any already present.
+    $exists = $pdo->prepare('SELECT COUNT(*) FROM partners WHERE name = ? AND category = ?');
+    $ins = $pdo->prepare(
+        "INSERT INTO partners (name, category, partner_type, initiative, initiative_status, partner_since, affiliated_entity, website, blurb, internal_notes, approval_status, status, sort_order)
+         VALUES (?,?,?,?,?,?,?,?,?,?, 'pending', 'published', ?)"
+    );
+    foreach (partner_brief_rows() as $i => $r) {
+        $exists->execute([$r[0], $r[1]]);
+        if ((int) $exists->fetchColumn() > 0) continue;
+        $ins->execute([mb_substr($r[0], 0, 160), $r[1], mb_substr($r[2], 0, 60), mb_substr($r[3], 0, 200) ?: null, $r[4] ?: null, $r[5] ?: null, $r[6] ?: null, $r[7] ?: null, $r[8] ?: null, $r[9] ?: null, $i]);
+    }
+
+    // 3) Page copy from the brief, impact figures (unapproved), and the unsupported counters gone.
+    foreach (partner_copy_defaults() as $k => $v) partner_setting_set($k, $v);
+    partner_setting_set('impact_json', json_encode(partner_impact_defaults(), JSON_UNESCAPED_UNICODE));
+    $pdo->exec("DELETE FROM partner_settings WHERE setting_key IN ('stats_json', 'hero_title', 'hero_subtitle', 'hero_tagline')");
+
+    $pdo->exec("INSERT INTO app_meta (meta_key, meta_value) VALUES ('partner_brief_20261207', '1') ON DUPLICATE KEY UPDATE meta_value = '1'");
+}
+
+/** Brief migration entry point; a failure must never break the page, so it is contained. */
+function partner_seed_defaults(): void
+{
+    try {
+        partner_apply_brief();
+    } catch (Throwable $e) {
+        if (app_debug()) error_log('partner brief migration: ' . $e->getMessage());
+    }
+}
+
+/** Impact figure normalised from stored or submitted data. */
+function partner_impact_item(array $i): array
+{
+    $status = (string) ($i['status'] ?? '');
+    return [
+        'value' => mb_substr(trim((string) ($i['value'] ?? '')), 0, 40),
+        'label' => mb_substr(trim((string) ($i['label'] ?? '')), 0, 80),
+        'status' => in_array($status, ['completed', 'planned'], true) ? $status : '',
+        'as_of' => mb_substr(trim((string) ($i['as_of'] ?? '')), 0, 40),
+        'approved' => !empty($i['approved']),
+        'internal_note' => mb_substr(trim((string) ($i['internal_note'] ?? '')), 0, 300),
+    ];
+}
+
+/** Editable page content. Public callers get only approved impact figures and no private notes. */
+function partner_page_payload(bool $admin = false): array
+{
+    $d = partner_copy_defaults();
+    $get = static function (string $k) use ($d): string {
+        $v = trim(partner_setting_get($k, ''));
+        return $v !== '' ? $v : $d[$k];
+    };
+    $text = $get('intro_text');
+    $paras = array_values(array_filter(array_map('trim', preg_split('/\R{2,}/', $text) ?: [])));
+    $stored = json_decode(partner_setting_get('impact_json', '[]'), true);
+    $impact = [];
+    foreach (is_array($stored) ? $stored : [] as $i) {
+        if (!is_array($i)) continue;
+        $item = partner_impact_item($i);
+        if ($item['value'] === '' && $item['label'] === '') continue;
+        if (!$admin) {
+            if (!$item['approved']) continue;
+            unset($item['approved'], $item['internal_note']);
+        }
+        $impact[] = $item;
+    }
+    return [
+        'hero' => ['headline' => $get('hero_headline'), 'subtext' => $get('hero_subtext'), 'image' => partner_setting_get('hero_image', '')],
+        'intro' => ['heading' => $get('intro_heading'), 'text' => $text, 'paragraphs' => $paras, 'quote' => $get('quote_text'), 'quote_author' => $get('quote_author')],
+        'impact' => $impact,
+        'cta' => ['title' => $get('cta_title'), 'text' => $get('cta_text'), 'button_label' => $get('cta_button_label'), 'button_link' => $get('cta_button_link')],
+    ];
+}
+
+/** Persist page content from an admin payload; returns the fresh admin payload. */
 function partner_page_save(array $b): array
 {
-    partner_setting_set('hero_title', mb_substr(trim((string) ($b['hero']['title'] ?? '')), 0, 120));
-    partner_setting_set('hero_subtitle', mb_substr(trim((string) ($b['hero']['subtitle'] ?? '')), 0, 160));
-    partner_setting_set('hero_tagline', mb_substr(trim((string) ($b['hero']['tagline'] ?? '')), 0, 300));
-    partner_setting_set('hero_image', mb_substr(trim((string) ($b['hero']['image'] ?? '')), 0, 400));
-    $stats = [];
-    foreach ((array) ($b['stats'] ?? []) as $s) {
-        if (!is_array($s)) continue;
-        $label = mb_substr(trim((string) ($s['label'] ?? '')), 0, 60);
-        $value = mb_substr(trim((string) ($s['value'] ?? '')), 0, 40);
-        if ($label !== '' || $value !== '') $stats[] = ['label' => $label, 'value' => $value];
-        if (count($stats) >= 6) break;
+    $lim = static fn($v, int $n): string => mb_substr(trim((string) $v), 0, $n);
+    partner_setting_set('hero_headline', $lim($b['hero']['headline'] ?? '', 160));
+    partner_setting_set('hero_subtext', $lim($b['hero']['subtext'] ?? '', 400));
+    partner_setting_set('hero_image', $lim($b['hero']['image'] ?? '', 400));
+    partner_setting_set('intro_heading', $lim($b['intro']['heading'] ?? '', 160));
+    partner_setting_set('intro_text', $lim($b['intro']['text'] ?? '', 3000));
+    partner_setting_set('quote_text', $lim($b['intro']['quote'] ?? '', 400));
+    partner_setting_set('quote_author', $lim($b['intro']['quote_author'] ?? '', 80));
+    $impact = [];
+    foreach ((array) ($b['impact'] ?? []) as $i) {
+        if (!is_array($i)) continue;
+        $item = partner_impact_item($i);
+        if ($item['value'] !== '' || $item['label'] !== '') $impact[] = $item;
+        if (count($impact) >= 8) break;
     }
-    partner_setting_set('stats_json', json_encode($stats));
-    partner_setting_set('cta_title', mb_substr(trim((string) ($b['cta']['title'] ?? '')), 0, 120));
-    partner_setting_set('cta_text', mb_substr(trim((string) ($b['cta']['text'] ?? '')), 0, 400));
-    partner_setting_set('cta_button_label', mb_substr(trim((string) ($b['cta']['button_label'] ?? '')), 0, 60));
-    partner_setting_set('cta_button_link', mb_substr(trim((string) ($b['cta']['button_link'] ?? '')), 0, 300));
-    return partner_page_payload();
+    partner_setting_set('impact_json', json_encode($impact, JSON_UNESCAPED_UNICODE));
+    partner_setting_set('cta_title', $lim($b['cta']['title'] ?? '', 120));
+    partner_setting_set('cta_text', $lim($b['cta']['text'] ?? '', 500));
+    partner_setting_set('cta_button_label', $lim($b['cta']['button_label'] ?? '', 60));
+    $link = $lim($b['cta']['button_link'] ?? '', 300);
+    // Only a site path or an http(s) URL: never a javascript: or data: link on a public button.
+    if ($link !== '' && !preg_match('#^(/|https?://)#i', $link)) $link = '/contact';
+    partner_setting_set('cta_button_link', $link);
+    return partner_page_payload(true);
 }
 
 /** Live partner rows pulled from the sponsor & ecosystem dashboards: any
@@ -3780,7 +3880,7 @@ function partner_dynamic_rows(): array
                 'is_featured' => 1,
                 'is_media_partner' => 0,
                 'sort_order' => 0,
-                'source' => 'founding_sponsor',
+                'source' => 'founding_sponsor', 'category' => 'featured',
             ];
         }
     } catch (Throwable $e) { if (app_debug()) error_log('partner_dynamic founding: ' . $e->getMessage()); }
@@ -3819,7 +3919,7 @@ function partner_dynamic_rows(): array
                 'is_featured' => $featured,
                 'is_media_partner' => 0,
                 'sort_order' => $featured ? 1 : 5,
-                'source' => $isSponsor ? 'sponsor' : 'partner',
+                'source' => $isSponsor ? 'sponsor' : 'partner', 'category' => $isSponsor ? 'featured' : 'community',
             ];
         }
     } catch (Throwable $e) { if (app_debug()) error_log('partner_dynamic ecosystem: ' . $e->getMessage()); }
@@ -3827,18 +3927,27 @@ function partner_dynamic_rows(): array
     return $out;
 }
 
-/** Public payload: published partners (admin) merged with live sponsor/partner
- *  dashboard profiles + distinct filter values. */
+/** Public payload: ONLY approved, published, non-internal records (admin-curated) plus live
+ *  sponsor/partner dashboard profiles the admin has explicitly published. Private fields
+ *  (internal_notes, approval_status) are never selected. */
 function partner_public_payload(): array
 {
     $adminRows = db()->query(
-        "SELECT id, name, logo_url, partner_type, industry, borough, county, location, partner_since, website, blurb, is_featured, is_media_partner, sort_order
-         FROM partners WHERE status = 'published'"
+        "SELECT id, name, logo_url, category, partner_type, initiative, initiative_status, affiliated_entity, industry, location,
+                partner_since, end_date, website, blurb, is_featured, is_media_partner, sort_order
+         FROM partners
+         WHERE status = 'published' AND approval_status = 'approved' AND category <> 'internal'"
     )->fetchAll();
-    foreach ($adminRows as &$ar) { $ar['source'] = 'admin'; }
+    $today = site_today();
+    foreach ($adminRows as &$ar) {
+        $ar['source'] = 'admin';
+        $end = trim((string) ($ar['end_date'] ?? ''));
+        // A year ends with that year; a full date ends on that date. Past either, the card is historical.
+        $ar['is_historical'] = $end !== '' && (preg_match('/^\d{4}$/', $end) ? $end < substr($today, 0, 4) : $end < $today) ? 1 : 0;
+    }
     unset($ar);
 
-    // Merge admin rows with live dashboard profiles, de-duping by name (admin wins).
+    // Dashboard profiles never replace an admin-curated record of the same name.
     $rows = $adminRows;
     $seen = [];
     foreach ($adminRows as $r) { $seen[mb_strtolower(trim((string) $r['name']))] = true; }
@@ -3848,26 +3957,12 @@ function partner_public_payload(): array
         $seen[$key] = true;
         $rows[] = $r;
     }
-    // Featured first (founding sponsors), then admin sort order, then name.
     usort($rows, static function (array $a, array $b): int {
-        return ((int) $b['is_featured'] <=> (int) $a['is_featured'])
+        return ((int) ($a['is_historical'] ?? 0) <=> (int) ($b['is_historical'] ?? 0))
             ?: ((int) ($a['sort_order'] ?? 0) <=> (int) ($b['sort_order'] ?? 0))
             ?: strcasecmp((string) $a['name'], (string) $b['name']);
     });
-
-    $uniq = static function (string $col) use ($rows): array {
-        $vals = array_values(array_unique(array_filter(array_map(static fn(array $r): string => trim((string) ($r[$col] ?? '')), $rows))));
-        sort($vals);
-        return $vals;
-    };
-    return [
-        'page' => partner_page_payload(),
-        'partners' => $rows,
-        'types' => $uniq('partner_type'),
-        'industries' => $uniq('industry'),
-        'boroughs' => $uniq('borough'),
-        'counties' => $uniq('county'),
-    ];
+    return ['page' => partner_page_payload(false), 'partners' => $rows];
 }
 
 /** Normalize + bound a partner record from an admin request body. */
@@ -3877,19 +3972,28 @@ function partner_values_from_body(array $b): array
     if ($link !== '' && !preg_match('#^https?://#i', $link)) {
         $link = 'https://' . $link;
     }
+    $cat = (string) ($b['category'] ?? 'community');
+    $ist = (string) ($b['initiative_status'] ?? '');
     return [
         'name' => mb_substr(trim((string) ($b['name'] ?? '')), 0, 160),
         'logo_url' => mb_substr(trim((string) ($b['logo_url'] ?? '')), 0, 400) ?: null,
+        'category' => in_array($cat, ['featured', 'community', 'technology', 'affiliated', 'internal'], true) ? $cat : 'community',
         'partner_type' => mb_substr(trim((string) ($b['partner_type'] ?? '')), 0, 60) ?: null,
+        'initiative' => mb_substr(trim((string) ($b['initiative'] ?? '')), 0, 200) ?: null,
+        'initiative_status' => in_array($ist, ['completed', 'planned'], true) ? $ist : null,
+        'affiliated_entity' => mb_substr(trim((string) ($b['affiliated_entity'] ?? '')), 0, 160) ?: null,
         'industry' => mb_substr(trim((string) ($b['industry'] ?? '')), 0, 60) ?: null,
         'borough' => mb_substr(trim((string) ($b['borough'] ?? '')), 0, 60) ?: null,
         'county' => mb_substr(trim((string) ($b['county'] ?? '')), 0, 60) ?: null,
         'location' => mb_substr(trim((string) ($b['location'] ?? '')), 0, 120) ?: null,
         'partner_since' => mb_substr(trim((string) ($b['partner_since'] ?? '')), 0, 12) ?: null,
+        'end_date' => mb_substr(trim((string) ($b['end_date'] ?? '')), 0, 12) ?: null,
         'website' => mb_substr($link, 0, 300) ?: null,
         'blurb' => mb_substr(trim((string) ($b['blurb'] ?? '')), 0, 2000) ?: null,
+        'internal_notes' => mb_substr(trim((string) ($b['internal_notes'] ?? '')), 0, 4000) ?: null,
         'is_featured' => !empty($b['is_featured']) ? 1 : 0,
         'is_media_partner' => !empty($b['is_media_partner']) ? 1 : 0,
+        'approval_status' => (($b['approval_status'] ?? 'pending') === 'approved') ? 'approved' : 'pending',
         'status' => (($b['status'] ?? 'published') === 'draft') ? 'draft' : 'published',
         'sort_order' => (int) ($b['sort_order'] ?? 0),
     ];

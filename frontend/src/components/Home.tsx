@@ -190,20 +190,6 @@ const galleryItems = [
   { cls: 'cell', tag: 'Gallery 09', cap: 'Legacy visual close-up', image: gallery9 },
 ]
 
-const partnerItems = [
-  { name: 'TrendCatch Network', image: projectTrendcatch },
-  { name: 'TrendCatch Gives Back', image: projectGivesBack },
-  { name: 'Unlock A Cause', image: abstractNetwork },
-  { name: 'Legacy Honors', image: awardPresidential },
-  { name: 'Community Partners', image: awardCounty },
-  { name: 'Collection Studio', image: merchCap },
-  { name: 'Media Allies', image: gallerySpeaking },
-  { name: 'Brand System', image: brandMarks },
-  { name: 'Signature House', image: signatureWordmark },
-  { name: 'Future Builders', image: abstractNetwork },
-  { name: 'Official Collection', image: merchCollectible },
-  { name: 'Leadership Circle', image: awardSenate },
-] as const
 
 const homeFaqItems = [
   {
@@ -404,9 +390,10 @@ export default function Home() {
   }, [partnerLightbox])
 
   const safeEvents = Array.isArray(events) ? events : []
-  // Real partners with a logo (featured-first from the API). The home strip is a
-  // teaser — show up to 8; the full list lives on /partner.
-  const partnersWithLogo = (Array.isArray(partners) ? partners : []).filter((p) => p.logo_url)
+  // Approved partners with a real logo (the API only returns approved records). Technology
+  // clients are not partners or sponsors, so they never appear in this strip; the full
+  // list lives on /partner.
+  const partnersWithLogo = (Array.isArray(partners) ? partners : []).filter((p) => p.logo_url && p.category !== 'technology')
   const homePartners = partnersWithLogo.slice(0, 12)
   // For a seamless infinite marquee: repeat the list until one "unit" is wide
   // enough to exceed the viewport (else few logos leave a visible gap), then
@@ -1052,7 +1039,7 @@ export default function Home() {
         <div className="wrap">
           <div className="block__head reveal">
             <div className="section-title"><span className="ln l" /><h2 className="gold-text">Partners &amp; Collaborators</h2><span className="ln r" /></div>
-            <p className="sub">The organizations and leaders building alongside us.</p>
+            <p className="sub">Businesses, institutions and communities we collaborate with.</p>
           </div>
           {homePartners.length > 0 ? (
             <div className="partner-marquee reveal">
@@ -1065,18 +1052,9 @@ export default function Home() {
                 ))}
               </div>
             </div>
-          ) : (
-            <div className="partners-row reveal">
-              {partnerItems.map((p) => (
-                <div className="partner partner--visual" key={p.name}>
-                  <img src={p.image} alt={p.name} loading="lazy" decoding="async" />
-                  <span>{p.name}</span>
-                </div>
-              ))}
-            </div>
-          )}
+          ) : null}
           <div className="partners-cta reveal" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
-            <Link className="btn" to="/partner">View All Partners{partnersWithLogo.length > 0 ? ` (${partnersWithLogo.length})` : ''}</Link>
+            <Link className="btn" to="/partner">Partnerships &amp; Community Impact</Link>
             <button className="btn btn--solid" data-request="Partnership / Collaboration Inquiry">Become a Partner</button>
             <a className="btn" href="/docs/partnership_kit.pdf" download>Download Partnership Kit (PDF, about 32 MB)</a>
           </div>

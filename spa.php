@@ -141,7 +141,8 @@ try {
         '/media' => ['Media Center', 'Press kits, interview assets, photos, video clips, and testimonial highlights for Frantz Coutard.', '/assets/gallery-speaking-stage.webp'],
         '/projects' => ['Projects', "TrendCatch Network, TrendCatch Player Technology, TrendCatch Gives Back, and Unlock A Cause - the flagship projects driving Frantz Coutard's ecosystem.", '/assets/project-trendcatch-network.webp'],
         '/store' => ['Merch Collection', 'Admin-managed merch catalog with live, sold out, and upcoming product states.', null],
-        '/partner' => ['Our Partners', 'The organizations, schools, businesses, media, and government partners powering New York’s largest student problem-solving movement.', null],
+        // 4th element: the exact <title> from the partnerships brief. Keep in step with Partners.tsx.
+        '/partner' => ['Partnerships & Community Impact', 'Discover Frantz Coutard’s business collaborations, community partnerships, corporate sponsors and initiatives advancing technology, entrepreneurship and community empowerment.', null, 'Partnerships & Community Impact – Frantz Coutard'],
         '/new-school' => ['1st Annual Student Impact Challenge', 'Leave It Better Than You Found It — ages 10-20, elementary school through college. Interview 10 local people, choose one problem, propose a solution. Entries close March 31, 2027.', '/assets/challenge-poster.webp'],
         '/rules' => ['Official Rules — Student Impact Challenge', 'Who can enter (ages 10-20), what to submit, key dates in Eastern Time, awards and how entries are judged.', '/assets/challenge-poster.webp'],
         '/become-a-founding-sponsor' => ['Become A Founding Sponsor', 'Support New York’s next generation of problem solvers through scholarships, school grants, and community impact.', null],

@@ -1,16 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
-import { api, type PartnerRow, type PartnerPage, type PartnerStat } from '../../lib/api'
+import { api, type PartnerRow, type PartnerPage, type PartnerImpact, type PartnerCategory } from '../../lib/api'
 
 interface EcoAcct { user_id: number; role: string; org_name: string; email: string; approval_status: string; public_listed?: number; has_logo?: boolean; logo_url?: string | null; public_type?: string | null; public_featured?: number }
 
 const TYPE_OPTIONS = ['Founding Partner', 'Presenting Sponsor', 'Corporate Partner', 'Business Partner', 'Media Partner', 'Government Partner', 'School Partner', 'Venue Partner', 'Civic Partner', 'Nonprofit Partner', 'Technology Partner', 'Financial Partner', 'Community Partner']
-const INDUSTRY_OPTIONS = ['Financial', 'Healthcare', 'Technology', 'Media', 'Television', 'Radio & News', 'Education', 'Government', 'Sports & Entertainment', 'Retail', 'Nonprofit']
+/* Where a record appears on the public /partner page (internal = never public). */
+const CATEGORIES: { value: PartnerCategory; label: string }[] = [
+  { value: 'featured', label: 'Featured relationship (sponsor / event host)' },
+  { value: 'community', label: 'Community partner' },
+  { value: 'technology', label: 'Technology client / collaboration' },
+  { value: 'affiliated', label: 'Affiliated organization (founder-led)' },
+  { value: 'internal', label: 'Internal reference only (never public)' },
+]
+const catLabel = (c?: string) => CATEGORIES.find((x) => x.value === c)?.label.split(' (')[0] || 'Community partner'
+const DESIGNATIONS = ['Corporate & Community Impact Sponsor', 'Community Event Host', 'Community Distribution Partner', 'Local Business & Community Partner', 'Educational Technology Collaboration', 'Retail Technology Client', 'Digital Signage Client', 'Technology Client', 'Affiliated nonprofit']
 
 const inp: React.CSSProperties = { padding: '8px 10px', borderRadius: 8, border: '1px solid var(--line)', background: 'rgba(255,255,255,0.04)', color: 'var(--ivory)', fontSize: 13, width: '100%' }
 const lbl: React.CSSProperties = { display: 'grid', gap: 4, fontSize: 11, fontWeight: 600, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--muted)' }
 const optStyle = { background: '#181509', color: 'var(--ivory)' }
 
-const emptyPartner = (): Partial<PartnerRow> => ({ name: '', logo_url: '', partner_type: 'Business Partner', industry: '', borough: '', county: '', location: '', partner_since: '', website: '', blurb: '', is_featured: 0, is_media_partner: 0, status: 'published', sort_order: 0 })
+const emptyPartner = (): Partial<PartnerRow> => ({ name: '', logo_url: '', category: 'community', partner_type: '', initiative: '', initiative_status: null, affiliated_entity: '', partner_since: '', end_date: '', website: '', blurb: '', internal_notes: '', approval_status: 'pending', is_featured: 0, is_media_partner: 0, status: 'published', sort_order: 0 })
 
 export default function PartnersAdminPanel() {
   const [rows, setRows] = useState<PartnerRow[]>([])
@@ -84,8 +93,10 @@ export default function PartnersAdminPanel() {
 
   const filtered = useMemo(() => {
     const n = q.trim().toLowerCase()
-    return rows.filter((r) => !n || `${r.name} ${r.partner_type || ''} ${r.industry || ''} ${r.location || ''}`.toLowerCase().includes(n))
+    return rows.filter((r) => !n || `${r.name} ${r.partner_type || ''} ${r.initiative || ''} ${catLabel(r.category)}`.toLowerCase().includes(n))
   }, [rows, q])
+
+  const pendingCount = rows.filter((r) => r.category !== 'internal' && r.approval_status !== 'approved' && r.status === 'published').length
 
   const set = (patch: Partial<PartnerRow>) => setEditing((e) => ({ ...(e || {}), ...patch }))
 
@@ -116,9 +127,13 @@ export default function PartnersAdminPanel() {
     try { const d = await api.put<{ page: PartnerPage }>('admin/partners/settings', page); setPage(d.page); setPageMsg('Page content saved.') }
     catch { setPageMsg('Could not save page content.') } finally { setPageBusy(false) }
   }
-  const setStat = (i: number, patch: Partial<PartnerStat>) => setPage((p) => p ? { ...p, stats: p.stats.map((s, idx) => idx === i ? { ...s, ...patch } : s) } : p)
-  const addStat = () => setPage((p) => p ? { ...p, stats: [...p.stats, { label: '', value: '' }] } : p)
-  const removeStat = (i: number) => setPage((p) => p ? { ...p, stats: p.stats.filter((_, idx) => idx !== i) } : p)
+  const setImpact = (i: number, patch: Partial<PartnerImpact>) => setPage((p) => p ? { ...p, impact: p.impact.map((s, idx) => idx === i ? { ...s, ...patch } : s) } : p)
+  const addImpact = () => setPage((p) => p ? { ...p, impact: [...p.impact, { value: '', label: '', status: '', as_of: '', approved: false, internal_note: '' }] } : p)
+  const removeImpact = (i: number) => setPage((p) => p ? { ...p, impact: p.impact.filter((_, idx) => idx !== i) } : p)
+  const setApproval = async (r: PartnerRow, approved: boolean) => {
+    try { await api.put(`admin/partner/${r.id}/approval`, { approved }); load() }
+    catch (e) { window.fcToast?.(e instanceof Error ? e.message : 'Could not change approval.') }
+  }
 
   return (
     <div style={{ display: 'grid', gap: 22 }}>
@@ -188,33 +203,45 @@ export default function PartnersAdminPanel() {
       {/* Page content */}
       {page && (
         <div className="glass" style={{ padding: '16px 20px' }}>
-          <h3 className="gold-text" style={{ marginTop: 0 }}>Partners Page Content</h3>
-          <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: 0 }}>Hero, impact stats, and the "Partner With Us" call-to-action shown on the public /partners page.</p>
+          <h3 className="gold-text" style={{ marginTop: 0 }}>Partnerships Page Content</h3>
+          <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: 0 }}>The wording and impact figures on the public /partner page. Impact figures stay hidden until you tick <strong>Approved</strong>.</p>
           <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}>
-            <label style={lbl}>Hero heading<input value={page.hero.subtitle} onChange={(e) => setPage({ ...page, hero: { ...page.hero, subtitle: e.target.value } })} style={inp} /></label>
-            <label style={{ ...lbl, gridColumn: '1 / -1' }}>Hero tagline<input value={page.hero.tagline} onChange={(e) => setPage({ ...page, hero: { ...page.hero, tagline: e.target.value } })} style={inp} /></label>
+            <label style={lbl}>Hero headline<input value={page.hero.headline} onChange={(e) => setPage({ ...page, hero: { ...page.hero, headline: e.target.value } })} style={inp} /></label>
+            <label style={lbl}>Page heading (H1)<input value={page.intro.heading} onChange={(e) => setPage({ ...page, intro: { ...page.intro, heading: e.target.value } })} style={inp} /></label>
+            <label style={{ ...lbl, gridColumn: '1 / -1' }}>Hero sub-text<textarea value={page.hero.subtext} onChange={(e) => setPage({ ...page, hero: { ...page.hero, subtext: e.target.value } })} rows={2} style={{ ...inp, resize: 'vertical' }} /></label>
+            <label style={{ ...lbl, gridColumn: '1 / -1' }}>Intro text (a blank line starts a new paragraph)<textarea value={page.intro.text} onChange={(e) => setPage({ ...page, intro: { ...page.intro, text: e.target.value } })} rows={7} style={{ ...inp, resize: 'vertical' }} /></label>
+            <label style={{ ...lbl, gridColumn: '1 / -1' }}>Quote<textarea value={page.intro.quote} onChange={(e) => setPage({ ...page, intro: { ...page.intro, quote: e.target.value } })} rows={2} style={{ ...inp, resize: 'vertical' }} /></label>
+            <label style={lbl}>Quote attribution<input value={page.intro.quote_author} onChange={(e) => setPage({ ...page, intro: { ...page.intro, quote_author: e.target.value } })} style={inp} /></label>
           </div>
           <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 10, flexWrap: 'wrap' }}>
-            {page.hero.image ? <img src={page.hero.image} alt="Hero image preview" style={{ width: 90, height: 56, objectFit: 'cover', borderRadius: 8 }} /> : <span style={{ width: 90, height: 56, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.05)', border: '1px dashed var(--line)', color: 'var(--muted)', fontSize: 10 }}>No image</span>}
-            <label className="btn btn--sm" style={{ cursor: 'pointer' }}>Upload hero image<input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={async (e) => { const f = e.target.files?.[0] || null; e.target.value = ''; if (!f) return; try { const d = await api.upload<{ url: string }>('admin/upload', f); setPage((pg) => pg ? { ...pg, hero: { ...pg.hero, image: d.url } } : pg) } catch { /* ignore */ } }} /></label>
+            {page.hero.image ? <img src={page.hero.image} alt="Hero background preview" style={{ width: 90, height: 56, objectFit: 'cover', borderRadius: 8 }} /> : <span style={{ width: 90, height: 56, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.05)', border: '1px dashed var(--line)', color: 'var(--muted)', fontSize: 10 }}>No image</span>}
+            <label className="btn btn--sm" style={{ cursor: 'pointer' }}>Upload hero background<input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={async (e) => { const f = e.target.files?.[0] || null; e.target.value = ''; if (!f) return; try { const d = await api.upload<{ url: string }>('admin/upload', f); setPage((pg) => pg ? { ...pg, hero: { ...pg.hero, image: d.url } } : pg) } catch { /* ignore */ } }} /></label>
             {page.hero.image && <button className="btn btn--sm" type="button" onClick={() => setPage({ ...page, hero: { ...page.hero, image: '' } })}>Remove</button>}
           </div>
-          <div style={{ marginTop: 12, fontSize: 11, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--muted)' }}>Impact stats</div>
-          <div style={{ display: 'grid', gap: 8, marginTop: 6 }}>
-            {page.stats.map((s, i) => (
-              <div key={i} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <input value={s.value} onChange={(e) => setStat(i, { value: e.target.value })} placeholder="Value (e.g. 25+)" style={{ ...inp, flex: '0 0 120px' }} />
-                <input value={s.label} onChange={(e) => setStat(i, { label: e.target.value })} placeholder="Label (e.g. Partner Organizations)" style={{ ...inp, minWidth: 0, flex: '1 1 160px' }} />
-                <button className="btn btn--sm" type="button" style={{ color: '#e08a8a', borderColor: '#e08a8a' }} onClick={() => removeStat(i)}>✕</button>
+          <div style={{ marginTop: 14, fontSize: 11, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--muted)' }}>Impact figures (public only when Approved)</div>
+          <div style={{ display: 'grid', gap: 10, marginTop: 6 }}>
+            {page.impact.map((s, i) => (
+              <div key={i} style={{ display: 'grid', gap: 6, padding: 10, border: '1px solid var(--line)', borderRadius: 10 }}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <input value={s.value} onChange={(e) => setImpact(i, { value: e.target.value })} placeholder="Value (e.g. 500)" style={{ ...inp, flex: '0 0 110px' }} />
+                  <input value={s.label} onChange={(e) => setImpact(i, { label: e.target.value })} placeholder="Label (e.g. Thanksgiving turkeys distributed)" style={{ ...inp, minWidth: 0, flex: '1 1 200px' }} />
+                  <select value={s.status} onChange={(e) => setImpact(i, { status: e.target.value as PartnerImpact['status'] })} style={{ ...inp, flex: '0 0 130px' }}><option style={optStyle} value="">No status</option><option style={optStyle} value="completed">Completed</option><option style={optStyle} value="planned">Planned</option></select>
+                  <input value={s.as_of} onChange={(e) => setImpact(i, { as_of: e.target.value })} placeholder="Reporting date" style={{ ...inp, flex: '0 0 150px' }} />
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <input value={s.internal_note || ''} onChange={(e) => setImpact(i, { internal_note: e.target.value })} placeholder="Private note (never public)" style={{ ...inp, minWidth: 0, flex: '1 1 220px' }} />
+                  <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 13, color: 'var(--ivory)' }}><input type="checkbox" checked={!!s.approved} onChange={(e) => setImpact(i, { approved: e.target.checked })} /> Approved (show publicly)</label>
+                  <button className="btn btn--sm" type="button" style={{ color: '#e08a8a', borderColor: '#e08a8a' }} onClick={() => removeImpact(i)}>Remove</button>
+                </div>
               </div>
             ))}
-            {page.stats.length < 6 && <button className="btn btn--sm" type="button" onClick={addStat} style={{ justifySelf: 'start' }}>+ Add stat</button>}
+            {page.impact.length < 8 && <button className="btn btn--sm" type="button" onClick={addImpact} style={{ justifySelf: 'start' }}>+ Add impact figure</button>}
           </div>
-          <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', marginTop: 12 }}>
+          <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', marginTop: 14 }}>
             <label style={lbl}>CTA title<input value={page.cta.title} onChange={(e) => setPage({ ...page, cta: { ...page.cta, title: e.target.value } })} style={inp} /></label>
             <label style={lbl}>CTA button label<input value={page.cta.button_label} onChange={(e) => setPage({ ...page, cta: { ...page.cta, button_label: e.target.value } })} style={inp} /></label>
             <label style={lbl}>CTA button link<input value={page.cta.button_link} onChange={(e) => setPage({ ...page, cta: { ...page.cta, button_link: e.target.value } })} style={inp} /></label>
-            <label style={{ ...lbl, gridColumn: '1 / -1' }}>CTA text<textarea value={page.cta.text} onChange={(e) => setPage({ ...page, cta: { ...page.cta, text: e.target.value } })} rows={2} style={{ ...inp, resize: 'vertical' }} /></label>
+            <label style={{ ...lbl, gridColumn: '1 / -1' }}>CTA text<textarea value={page.cta.text} onChange={(e) => setPage({ ...page, cta: { ...page.cta, text: e.target.value } })} rows={3} style={{ ...inp, resize: 'vertical' }} /></label>
           </div>
           <div style={{ display: 'flex', gap: 10, marginTop: 12, alignItems: 'center' }}>
             <button className="btn btn--solid btn--sm" type="button" onClick={savePage} disabled={pageBusy}>{pageBusy ? 'Saving…' : 'Save Page Content'}</button>
@@ -226,23 +253,32 @@ export default function PartnersAdminPanel() {
       {/* Partners list */}
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <h3 className="gold-text" style={{ margin: 0 }}>Partners ({rows.length})</h3>
-          <button className="btn btn--solid btn--sm" type="button" onClick={() => { setEditing(emptyPartner()); setErr(''); setMsg('') }}>＋ Add Partner</button>
+          <h3 className="gold-text" style={{ margin: 0 }}>Relationship Records ({rows.length})</h3>
+          <button className="btn btn--solid btn--sm" type="button" onClick={() => { setEditing(emptyPartner()); setErr(''); setMsg('') }}>＋ Add Record</button>
         </div>
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, type, industry…" style={{ ...inp, margin: '12px 0', maxWidth: 360 }} />
-        {filtered.length === 0 ? <p className="msub">No partners.</p> : (
+        <p className="msub" style={{ margin: '8px 0 0' }}>
+          Nothing appears on the public page until it is <strong>Approved</strong> (and Published). Confirm the legal name, role, date and logo permission with Frantz first.
+          {pendingCount > 0 && <> <strong style={{ color: '#f0c450' }}>{pendingCount} record{pendingCount === 1 ? ' is' : 's are'} awaiting approval.</strong></>}
+        </p>
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, category, designation…" style={{ ...inp, margin: '12px 0', maxWidth: 360 }} />
+        {filtered.length === 0 ? <p className="msub">No records.</p> : (
           <div className="admin-table-wrap">
             <table className="admin-table">
-              <thead><tr><th></th><th>Name</th><th>Type</th><th>Industry</th><th>Location</th><th>Since</th><th>Flags</th><th>Status</th><th></th></tr></thead>
+              <thead><tr><th></th><th>Name</th><th>Section</th><th>Designation / initiative</th><th>Year</th><th>Approval</th><th>Status</th><th></th></tr></thead>
               <tbody>{filtered.map((r) => (
                 <tr key={r.id} onClick={() => { setEditing({ ...r }); setErr(''); setMsg('') }} style={{ cursor: 'pointer' }}>
                   <td>{r.logo_url ? <img src={r.logo_url} alt={r.name ? `${r.name} logo` : 'Partner logo'} style={{ width: 34, height: 34, objectFit: 'contain', background: '#fff', borderRadius: 6 }} /> : <span className="msub">—</span>}</td>
-                  <td><strong>{r.name}</strong></td>
-                  <td>{r.partner_type || '—'}</td>
-                  <td>{r.industry || '—'}</td>
-                  <td className="msub">{r.location || '—'}</td>
-                  <td>{r.partner_since || '—'}</td>
-                  <td className="msub" style={{ fontSize: 12 }}>{[r.is_featured ? '★ Featured' : '', r.is_media_partner ? '📣 Media' : ''].filter(Boolean).join(' · ') || '—'}</td>
+                  <td><strong>{r.name}</strong>{r.affiliated_entity && <div className="msub" style={{ fontSize: 12 }}>via {r.affiliated_entity}</div>}</td>
+                  <td>{catLabel(r.category)}</td>
+                  <td className="msub" style={{ fontSize: 12 }}>{r.partner_type || '—'}{r.initiative && <div>{r.initiative}{r.initiative_status ? ` (${r.initiative_status})` : ''}</div>}</td>
+                  <td>{[r.partner_since, r.end_date].filter(Boolean).join('–') || '—'}</td>
+                  <td onClick={(e) => e.stopPropagation()}>
+                    {r.category === 'internal'
+                      ? <span className="status-pill status-pill--new">Never public</span>
+                      : r.approval_status === 'approved'
+                        ? <button className="status-pill status-pill--approved" type="button" title="Click to set back to pending" style={{ cursor: 'pointer' }} onClick={() => void setApproval(r, false)}>Approved ✓</button>
+                        : <button className="btn btn--solid btn--sm" type="button" title="Approve: makes this record public" onClick={() => { if (window.confirm(`Approve "${r.name}" for the public Partners page? Confirm the name, role, date and logo permission first.`)) void setApproval(r, true) }}>Approve</button>}
+                  </td>
                   <td><span className={`status-pill ${r.status === 'published' ? 'status-pill--approved' : 'status-pill--new'}`}>{r.status}</span></td>
                   <td onClick={(e) => e.stopPropagation()}><button className="btn btn--sm" style={{ color: '#e08a8a', borderColor: '#e08a8a' }} onClick={() => remove(r.id)}>Delete</button></td>
                 </tr>
@@ -257,7 +293,7 @@ export default function PartnersAdminPanel() {
         <div className="modal-overlay open" onClick={(e) => e.target === e.currentTarget && setEditing(null)}>
           <div className="modal" style={{ maxWidth: 640, width: '96vw', maxHeight: '92vh', overflowY: 'auto', textAlign: 'left', padding: 0, background: 'var(--bg-2, #14130d)' }}>
             <div style={{ position: 'sticky', top: 0, zIndex: 2, background: 'linear-gradient(180deg,#1c1a12,#14130d)', borderBottom: '1px solid var(--line)', padding: '16px 22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-              <h3 className="gold-text" style={{ margin: 0, fontFamily: 'var(--f-serif)' }}>{editing.id ? 'Edit Partner' : 'Add Partner'}</h3>
+              <h3 className="gold-text" style={{ margin: 0, fontFamily: 'var(--f-serif)' }}>{editing.id ? 'Edit Record' : 'Add Record'}</h3>
               <button onClick={() => setEditing(null)} aria-label="Close" style={{ width: 34, height: 34, borderRadius: '50%', cursor: 'pointer', background: 'rgba(255,255,255,0.06)', border: '1px solid var(--line)', color: 'var(--ivory)', fontSize: 16 }}>✕</button>
             </div>
             <div style={{ padding: '18px 22px', display: 'grid', gap: 12 }}>
@@ -265,28 +301,27 @@ export default function PartnersAdminPanel() {
                 {editing.logo_url ? <img src={editing.logo_url} alt="Logo preview" style={{ width: 64, height: 64, objectFit: 'contain', background: '#fff', borderRadius: 10, padding: 4 }} /> : <span style={{ width: 64, height: 64, borderRadius: 10, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.05)', border: '1px dashed var(--line)', color: 'var(--muted)', fontSize: 11 }}>No logo</span>}
                 <label className="btn btn--sm" style={{ cursor: 'pointer' }}>{busy ? 'Uploading…' : 'Upload logo'}<input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { const f = e.target.files?.[0] || null; e.target.value = ''; uploadLogo(f) }} /></label>
               </div>
-              <label style={lbl}>Name<input value={editing.name || ''} onChange={(e) => set({ name: e.target.value })} style={inp} /></label>
-              <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))' }}>
-                <label style={lbl}>Partner type<input list="partner-types" value={editing.partner_type || ''} onChange={(e) => set({ partner_type: e.target.value })} style={inp} /><datalist id="partner-types">{TYPE_OPTIONS.map((t) => <option key={t} value={t} />)}</datalist></label>
-                <label style={lbl}>Industry<input list="partner-industries" value={editing.industry || ''} onChange={(e) => set({ industry: e.target.value })} style={inp} /><datalist id="partner-industries">{INDUSTRY_OPTIONS.map((t) => <option key={t} value={t} />)}</datalist></label>
-                <label style={lbl}>Borough<input value={editing.borough || ''} onChange={(e) => set({ borough: e.target.value })} placeholder="e.g. Bronx" style={inp} /></label>
-                <label style={lbl}>County<input value={editing.county || ''} onChange={(e) => set({ county: e.target.value })} placeholder="e.g. Westchester" style={inp} /></label>
-                <label style={lbl}>Location<input value={editing.location || ''} onChange={(e) => set({ location: e.target.value })} placeholder="e.g. New York, NY" style={inp} /></label>
-                <label style={lbl}>Partner since<input value={editing.partner_since || ''} onChange={(e) => set({ partner_since: e.target.value })} placeholder="e.g. 2021" style={inp} /></label>
-                <label style={lbl}>Website<input value={editing.website || ''} onChange={(e) => set({ website: e.target.value })} placeholder="https://…" style={inp} /></label>
+              <label style={lbl}>Official name<input value={editing.name || ''} onChange={(e) => set({ name: e.target.value })} style={inp} /></label>
+              <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))' }}>
+                <label style={lbl}>Public section<select value={editing.category || 'community'} onChange={(e) => set({ category: e.target.value as PartnerCategory })} style={inp}>{CATEGORIES.map((c) => <option key={c.value} style={optStyle} value={c.value}>{c.label}</option>)}</select></label>
+                <label style={lbl}>Designation / role (event-specific)<input list="partner-designations" value={editing.partner_type || ''} onChange={(e) => set({ partner_type: e.target.value })} style={inp} /><datalist id="partner-designations">{DESIGNATIONS.map((t) => <option key={t} value={t} />)}</datalist></label>
+                <label style={lbl}>Initiative<input value={editing.initiative || ''} onChange={(e) => set({ initiative: e.target.value })} placeholder="e.g. Thanksgiving 2026 turkey distribution" style={inp} /></label>
+                <label style={lbl}>Initiative status<select value={editing.initiative_status || ''} onChange={(e) => set({ initiative_status: (e.target.value || null) as PartnerRow['initiative_status'] })} style={inp}><option style={optStyle} value="">Not shown</option><option style={optStyle} value="completed">Completed</option><option style={optStyle} value="planned">Planned (not yet happened)</option></select></label>
+                <label style={lbl}>Affiliated entity<input value={editing.affiliated_entity || ''} onChange={(e) => set({ affiliated_entity: e.target.value })} placeholder="e.g. TrendCatch Gives Back Inc." style={inp} /></label>
+                <label style={lbl}>Start year<input value={editing.partner_since || ''} onChange={(e) => set({ partner_since: e.target.value })} placeholder="e.g. 2026" style={inp} /></label>
+                <label style={lbl}>End year / date (blank = current)<input value={editing.end_date || ''} onChange={(e) => set({ end_date: e.target.value })} placeholder="e.g. 2026 or 2026-12-31" style={inp} /></label>
+                <label style={lbl}>Approved destination link<input value={editing.website || ''} onChange={(e) => set({ website: e.target.value })} placeholder="https://…" style={inp} /></label>
                 <label style={lbl}>Sort order<input type="number" value={editing.sort_order ?? 0} onChange={(e) => set({ sort_order: Number(e.target.value) })} style={inp} /></label>
-                <label style={lbl}>Status<select value={editing.status || 'published'} onChange={(e) => set({ status: e.target.value })} style={inp}><option style={optStyle} value="published">Published</option><option style={optStyle} value="draft">Draft</option></select></label>
+                <label style={lbl}>Status<select value={editing.status || 'published'} onChange={(e) => set({ status: e.target.value })} style={inp}><option style={optStyle} value="published">Published</option><option style={optStyle} value="draft">Draft (hidden)</option></select></label>
+                <label style={lbl}>Owner approval<select value={editing.approval_status || 'pending'} onChange={(e) => set({ approval_status: e.target.value as PartnerRow['approval_status'] })} style={inp}><option style={optStyle} value="pending">Pending (hidden)</option><option style={optStyle} value="approved">Approved (public)</option></select></label>
               </div>
-              <label style={lbl}>Blurb<textarea value={editing.blurb || ''} onChange={(e) => set({ blurb: e.target.value })} rows={3} style={{ ...inp, resize: 'vertical' }} /></label>
-              <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
-                <label style={{ display: 'flex', gap: 8, alignItems: 'center', color: 'var(--ivory)', fontSize: 13 }}><input type="checkbox" checked={!!editing.is_featured} onChange={(e) => set({ is_featured: e.target.checked ? 1 : 0 })} /> ★ Featured (Spotlight)</label>
-                <label style={{ display: 'flex', gap: 8, alignItems: 'center', color: 'var(--ivory)', fontSize: 13 }}><input type="checkbox" checked={!!editing.is_media_partner} onChange={(e) => set({ is_media_partner: e.target.checked ? 1 : 0 })} /> 📣 Media partner</label>
-              </div>
+              <label style={lbl}>Public description<textarea value={editing.blurb || ''} onChange={(e) => set({ blurb: e.target.value })} rows={3} style={{ ...inp, resize: 'vertical' }} /></label>
+              <label style={lbl}>Private verification notes (never public)<textarea value={editing.internal_notes || ''} onChange={(e) => set({ internal_notes: e.target.value })} rows={3} placeholder="Agreement, logo permission, who confirmed it and when…" style={{ ...inp, resize: 'vertical', borderStyle: 'dashed' }} /></label>
               {err && <p className="msub" style={{ color: '#e08a8a', margin: 0 }}>{err}</p>}
               {msg && <p className="msub" style={{ color: 'var(--green-bright)', margin: 0 }}>{msg}</p>}
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
                 <button className="btn btn--sm" type="button" onClick={() => setEditing(null)}>Cancel</button>
-                <button className="btn btn--solid btn--sm" type="button" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save Partner'}</button>
+                <button className="btn btn--solid btn--sm" type="button" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save Record'}</button>
               </div>
             </div>
           </div>
