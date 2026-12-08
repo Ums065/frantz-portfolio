@@ -2367,6 +2367,9 @@ section.block {
 .action-card h3 { font-family: var(--f-serif); font-size: 18px; letter-spacing: 0.06em; text-transform: uppercase; color: #fff; line-height: 1.3; }
 .action-card p { font-size: 13.5px; color: var(--muted); margin: 11px 0 20px; flex-grow: 1; line-height: 1.6; }
 .action-card .btn { align-self: flex-start; }
+/* Long labels (e.g. "Download Media Kit (PDF, about 42 MB)") wrap inside the card instead of running past its edge. */
+.action-card .btn { white-space: normal; max-width: 100%; min-width: 0; text-align: center; line-height: 1.4; }
+.action-card .btn[download], .action-card .btn[href] { overflow-wrap: anywhere; }
 .action-card .meta { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin-bottom: 12px; }
 
 /* ---- Media gallery ---- */
