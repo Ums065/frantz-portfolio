@@ -47,7 +47,7 @@ export function EcoStatChips({ items }: { items: Array<{ label: string; value: n
 }
 
 /* ---------- reusable filterable table (shared admin-* styles) ---------- */
-interface FilterDef<T> { label: string; options: string[]; valueOf: (r: T) => string }
+interface FilterDef<T> { label: string; options: string[]; valueOf: (r: T) => string; /** Optional nicer text for an option (default: the value with underscores removed). */ optLabel?: (o: string) => string }
 export interface EcoBulkAction { label: string; danger?: boolean; onClick: (ids: number[]) => void | Promise<void> }
 export function EcoTable<T>({ head, rows, renderRow, searchText, filters = [], searchPlaceholder, pageSize = 12, rowId, rowSelectable, bulkActions }: {
   head: string[]; rows: T[]; renderRow: (r: T, checkbox?: React.ReactNode, index?: number) => React.ReactNode; searchText?: (r: T) => string
@@ -86,7 +86,7 @@ export function EcoTable<T>({ head, rows, renderRow, searchText, filters = [], s
         {filters.map((f, i) => (
           <select key={f.label} className="admin-toolbar__filter" value={fv[i]} onChange={(e) => { const n = [...fv]; n[i] = e.target.value; setFv(n); setPage(1) }}>
             <option value="all">All {f.label}</option>
-            {f.options.map((o) => <option key={o} value={o.toLowerCase()}>{cap(o)}</option>)}
+            {f.options.map((o) => <option key={o} value={o.toLowerCase()}>{f.optLabel ? f.optLabel(o) : cap(o)}</option>)}
           </select>
         ))}
         <span className="admin-toolbar__count">{filtered.length === rows.length ? rows.length : `${filtered.length} of ${rows.length}`} {rows.length === 1 ? 'record' : 'records'}</span>

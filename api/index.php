@@ -3643,6 +3643,27 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
             json(['message' => 'Partner updated.']);
         }
 
+        // Bulk action over several records at once: approve | pending | delete.
+        case $key === 'POST admin/partners/bulk': {
+            require_admin();
+            partners_ensure_schema();
+            $b = body();
+            $ids = array_values(array_unique(array_filter(array_map('intval', is_array($b['ids'] ?? null) ? $b['ids'] : []), static fn(int $i): bool => $i > 0)));
+            $act = (string) ($b['action'] ?? '');
+            if (!$ids || count($ids) > 200) json(['error' => 'Select between 1 and 200 records.'], 422);
+            if (!in_array($act, ['approve', 'pending', 'delete'], true)) json(['error' => 'Unknown action.'], 422);
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            if ($act === 'delete') {
+                $st = db()->prepare("DELETE FROM partners WHERE id IN ($in)");
+                $st->execute($ids);
+            } else {
+                // The internal reference category can never be approved into public view.
+                $st = db()->prepare("UPDATE partners SET approval_status = ? WHERE id IN ($in)" . ($act === 'approve' ? " AND category <> 'internal'" : ''));
+                $st->execute(array_merge([$act === 'approve' ? 'approved' : 'pending'], $ids));
+            }
+            json(['message' => $st->rowCount() . ' record(s) updated.', 'count' => $st->rowCount()]);
+        }
+
         // Quick approve / un-approve from the list: the owner's sign-off on a public record.
         case $method === 'PUT' && preg_match('#^admin/partner/(\d+)/approval$#', $route, $m) === 1: {
             require_admin();
