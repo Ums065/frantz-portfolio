@@ -239,6 +239,10 @@ export default function Awards() {
               </a>.
             </p>
             <p className="sub">
+              Every government recognition, published interview and business directory listing, with its original source, is on the{' '}
+              <Link to="/references">Press, Recognition &amp; Public Records</Link> page.
+            </p>
+            <p className="sub">
               Learn the story behind the honors on the <Link to="/about#milestones">About page and biography timeline</Link>, or see how the press covers it in the <Link to="/media">Media Center</Link>.
             </p>
           </div>

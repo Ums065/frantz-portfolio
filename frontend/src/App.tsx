@@ -22,6 +22,7 @@ function RegisterShortcut() {
 
 const About = lazy(() => import('./pages/About'))
 const Awards = lazy(() => import('./pages/Awards'))
+const References = lazy(() => import('./pages/References'))
 const Blog = lazy(() => import('./pages/Blog'))
 const Careers = lazy(() => import('./pages/Careers'))
 const BlogPost = lazy(() => import('./pages/BlogPost'))
@@ -126,6 +127,7 @@ export default function App() {
           <Route path="/" element={<SiteLayout key="home" home><Home /></SiteLayout>} />
           <Route path="/about" element={<RoutedPage pageKey="about"><About /></RoutedPage>} />
           <Route path="/awards" element={<RoutedPage pageKey="awards"><Awards /></RoutedPage>} />
+          <Route path="/references" element={<RoutedPage pageKey="references"><References /></RoutedPage>} />
           <Route path="/partner" element={<RoutedPage pageKey="partner"><PartnersPage /></RoutedPage>} />
           <Route path="/projects" element={<RoutedPage pageKey="projects"><Projects /></RoutedPage>} />
           <Route path="/blog" element={<RoutedPage pageKey="blog"><Blog /></RoutedPage>} />

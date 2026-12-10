@@ -4342,3 +4342,6 @@ section#challenge .challenge-features .ns-gain p {
   /* Avoid a lone word ("INC.") dangling on its own line in centred hero copy and headings. */
   .hero__titles, .hero__mission, .page-hero__title, .page-hero__lead, .block__head h2, .block__head .sub { text-wrap: balance; }
 }
+
+/* A dropdown trigger whose section is the current page (e.g. Awards on /awards or /references). */
+.nav-dropdown__trigger.active { color: var(--gold-light); }

@@ -37,7 +37,7 @@ const API = (process.env.PRERENDER_API || 'http://localhost/frantz-portfolio/api
 // Public, indexable routes only (mirrors sitemap.php; auth pages excluded).
 // Per-article routes are discovered from the API below.
 const STATIC_ROUTES = [
-  '/', '/about', '/projects', '/awards', '/events', '/blog', '/winners',
+  '/', '/about', '/projects', '/awards', '/references', '/events', '/blog', '/winners',
   '/resources', '/partner', '/media', '/store', '/contact', '/donate', '/careers',
   '/new-school', '/rules', '/new-school/become-a-founding-sponsor', '/new-school/founding-sponsors', '/terms', '/privacy', '/content-disclaimer',
 ]

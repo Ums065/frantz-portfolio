@@ -124,6 +124,8 @@ export const awards: Award[] = [
     detail:
       'Awarded in recognition of visionary leadership, innovation, community advancement, and commitment to the principles championed by Dr. Martin Luther King Jr. — celebrating work empowering communities through technology, entrepreneurship, economic opportunity, and social impact, and recognizing leadership that contributes to unity, progress, equality, and community transformation.',
     image: `${A}/mlk-visionary.webp`,
+    sourceUrl: 'https://drkingaward.com/program/',
+    sourceLabel: 'Official MLK Visionary Awards Gala program',
     featured: true,
   },
   {
@@ -148,6 +150,8 @@ export const awards: Award[] = [
     detail:
       'Officially honored by the New York State Assembly through Legislative Resolution No. 998 — a permanent public record recognizing TrendCatch Digital Advertising, TrendCatch Network, TrendCatch Player Technology, Unlock A Cause, Workforce Development Initiatives, and Community Empowerment Programs, and a dedication to empowering underserved communities.',
     image: `${A}/ny-resolution-998.webp`,
+    sourceUrl: 'https://www.nysenate.gov/legislation/bills/2025/K998',
+    sourceLabel: 'NY State Assembly Resolution K998 (official record)',
     featured: true,
   },
 ]

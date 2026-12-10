@@ -51,6 +51,7 @@ $staticPages = [
     ['/projects', 'monthly', '0.8'],
     ['/blog', 'weekly', '0.8'],
     ['/awards', 'monthly', '0.7'],
+    ['/references', 'monthly', '0.7'],
     ['/events', 'weekly', '0.7'],
     ['/contact', 'monthly', '0.7'],
     ['/resources', 'monthly', '0.7'],

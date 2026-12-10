@@ -46,7 +46,10 @@ const journeyMilestones: Milestone[] = [
     year: 'November 2020',
     title: 'Radio Télé Solidarité entrepreneurship panel',
     copy: 'Frantz participated in a Radio Télé Solidarité panel discussion on Haitian entrepreneurship, business development and the Haitian business community in New York.',
-    links: [{ to: '/media', label: 'See it in the Media Center' }],
+    links: [
+      { to: '/references#radio-tele-solidarite-2020', label: 'Read the original listing' },
+      { to: '/media', label: 'See it in the Media Center' },
+    ],
   },
   {
     /* Developer handoff 2026-12-04, Fix B. Do not imply the citation was awarded for the

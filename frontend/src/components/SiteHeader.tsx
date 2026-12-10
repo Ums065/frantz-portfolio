@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { SocialLinks } from './SocialIcons'
 import { BRAND_LOGO } from '../lib/brandAssets'
@@ -23,10 +23,21 @@ export default function SiteHeader({ home = false }: { home?: boolean }) {
   const [desktopSponsorOpen, setDesktopSponsorOpen] = useState(false)
   const [mobileSponsorOpen, setMobileSponsorOpen] = useState(false)
   const [desktopMoreOpen, setDesktopMoreOpen] = useState(false)
+  const [desktopAwardsOpen, setDesktopAwardsOpen] = useState(false)
+  const [mobileAwardsOpen, setMobileAwardsOpen] = useState(false)
+  const { pathname } = useLocation()
   const menuRef = useRef<HTMLDivElement | null>(null)
   const desktopSponsorRef = useRef<HTMLDivElement | null>(null)
   const mobileSponsorRef = useRef<HTMLDivElement | null>(null)
   const desktopMoreRef = useRef<HTMLDivElement | null>(null)
+  const desktopAwardsRef = useRef<HTMLDivElement | null>(null)
+  const mobileAwardsRef = useRef<HTMLDivElement | null>(null)
+  // The Awards dropdown holds the awards page and the press / public-records page.
+  const awardsLinks = [
+    { label: 'Awards & Recognition', href: '/awards' },
+    { label: 'Press & Public Records', href: '/references' },
+  ]
+  const awardsActive = awardsLinks.some((l) => pathname === l.href || pathname.startsWith(`${l.href}/`))
   const dashboardHref = resolveDashboardRoute(user?.role)
   const fullName = user?.full_name || ''
   const initial = fullName.trim().charAt(0).toUpperCase() || 'U'
@@ -61,7 +72,7 @@ export default function SiteHeader({ home = false }: { home?: boolean }) {
   ]
 
   useEffect(() => {
-    if (!menuOpen && !desktopSponsorOpen && !mobileSponsorOpen && !desktopMoreOpen) return
+    if (!menuOpen && !desktopSponsorOpen && !mobileSponsorOpen && !desktopMoreOpen && !desktopAwardsOpen && !mobileAwardsOpen) return
 
     const onPointerDown = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -76,6 +87,12 @@ export default function SiteHeader({ home = false }: { home?: boolean }) {
       if (desktopMoreRef.current && !desktopMoreRef.current.contains(event.target as Node)) {
         setDesktopMoreOpen(false)
       }
+      if (desktopAwardsRef.current && !desktopAwardsRef.current.contains(event.target as Node)) {
+        setDesktopAwardsOpen(false)
+      }
+      if (mobileAwardsRef.current && !mobileAwardsRef.current.contains(event.target as Node)) {
+        setMobileAwardsOpen(false)
+      }
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -83,6 +100,8 @@ export default function SiteHeader({ home = false }: { home?: boolean }) {
         setDesktopSponsorOpen(false)
         setMobileSponsorOpen(false)
         setDesktopMoreOpen(false)
+        setDesktopAwardsOpen(false)
+        setMobileAwardsOpen(false)
       }
     }
 
@@ -92,13 +111,15 @@ export default function SiteHeader({ home = false }: { home?: boolean }) {
       document.removeEventListener('mousedown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [menuOpen, desktopSponsorOpen, mobileSponsorOpen, desktopMoreOpen])
+  }, [menuOpen, desktopSponsorOpen, mobileSponsorOpen, desktopMoreOpen, desktopAwardsOpen, mobileAwardsOpen])
 
   const closeMenu = () => {
     setMenuOpen(false)
     setDesktopSponsorOpen(false)
     setMobileSponsorOpen(false)
     setDesktopMoreOpen(false)
+    setDesktopAwardsOpen(false)
+    setMobileAwardsOpen(false)
   }
   const closeDesktopSponsorMenu = () => setDesktopSponsorOpen(false)
   const closeMobileSponsorMenu = () => setMobileSponsorOpen(false)
@@ -113,7 +134,33 @@ export default function SiteHeader({ home = false }: { home?: boolean }) {
           <Link to="/" className="logo-mono" aria-label="Frantz Coutard home"><img src={logo} alt="FC monogram" /></Link>
           <nav className="nav__links">
             {primaryLinks.map((item) =>
-              item.kind === 'route' ? (
+              item.href === '/awards' ? (
+                <div key="awards-menu" className={`nav-dropdown${desktopAwardsOpen ? ' open' : ''}`} ref={desktopAwardsRef}>
+                  <button
+                    type="button"
+                    className={`nav-dropdown__trigger${awardsActive ? ' active' : ''}`}
+                    aria-expanded={desktopAwardsOpen}
+                    aria-haspopup="true"
+                    onClick={() => setDesktopAwardsOpen((open) => !open)}
+                  >
+                    {item.label}
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                  </button>
+                  <div className="nav-dropdown__menu" role="menu" aria-label="Awards menu">
+                    {awardsLinks.map((l) => (
+                      <NavLink
+                        key={l.href}
+                        to={l.href}
+                        onClick={() => setDesktopAwardsOpen(false)}
+                        role="menuitem"
+                        className={({ isActive }) => (isActive ? 'active' : undefined)}
+                      >
+                        {l.label}
+                      </NavLink>
+                    ))}
+                  </div>
+                </div>
+              ) : item.kind === 'route' ? (
                 <NavLink
                   key={item.label}
                   to={item.href}
@@ -224,7 +271,24 @@ export default function SiteHeader({ home = false }: { home?: boolean }) {
         <button className="close-m" aria-label="Close menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth={2}><path d="M6 6l12 12M18 6L6 18" /></svg></button>
         <div className="m-scroll">
           {barLinks.map((item) =>
-            item.kind === 'route' ? (
+            item.href === '/awards' ? (
+              <div key="awards-menu" className="mobile-menu__group" ref={mobileAwardsRef}>
+                <button
+                  className="mobile-menu__group-trigger"
+                  type="button"
+                  aria-expanded={mobileAwardsOpen}
+                  onClick={() => setMobileAwardsOpen((open) => !open)}
+                >
+                  {item.label}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                </button>
+                <div className={`mobile-menu__group-links${mobileAwardsOpen ? ' open' : ''}`}>
+                  {awardsLinks.map((l) => (
+                    <Link key={l.href} to={l.href} onClick={() => { closeMenu(); setMobileAwardsOpen(false) }}>{l.label}</Link>
+                  ))}
+                </div>
+              </div>
+            ) : item.kind === 'route' ? (
               <NavLink
                 key={item.label}
                 to={item.href}

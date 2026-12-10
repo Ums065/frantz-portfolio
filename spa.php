@@ -127,6 +127,7 @@ try {
     $routes = [
         '/about' => ['About', 'Faith, family, and purpose - the story of Frantz Coutard, award-winning entrepreneur, technology innovator, and community advocate.', '/assets/awards/frantz-coutard.webp'],
         '/awards' => ['Awards & Recognition', 'Recognized by community, county, state, federal, and national organizations — from the Queens Chamber (2023) to the Presidential Lifetime Achievement Award and the U.S. Senate.', '/assets/awards/frantz-coutard.webp'],
+        '/references' => ['Press, Recognition & Public Records', 'Documented professional timeline of Frantz Coutard from 2018 to today: government recognitions, published interviews and business directory references, each linked to its original source.', '/assets/awards/frantz-coutard.webp'],
         '/careers' => ['Careers & Opportunities', 'Open roles across the Frantz Coutard ecosystem and our partner organisations. Apply online — open to applicants 18 and over.', null],
         // 4th element: the exact <title> (no " — Frantz Coutard" suffix). Keep in step with Blog.tsx.
         '/blog' => ['Blog & News', 'Explore articles and insights on technology, local commerce, entrepreneurship and community impact from Frantz Coutard, Founder & CEO of Trend Catch Network Inc.', null, 'Frantz Coutard | Technology, Entrepreneurship & Community Impact'],
