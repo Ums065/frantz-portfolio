@@ -85,6 +85,11 @@ Options -Indexes
   RewriteCond %{HTTP_HOST} !^127\.0\.0\.1
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 
+  # /partner is the one address of the Partnerships page (canonical: https://frantzcoutard.com/partner).
+  # /partners and /partnerships are mistyped/guessed variants that returned 404; send them
+  # there permanently. Placed before the trailing-slash rule so /partners/ is also one hop.
+  RewriteRule ^(partners|partnerships)/?$ /partner [R=301,L,NC]
+
   # One URL per page: /media/ and /media are two copies to Google (both answered
   # 200 with their own canonical). Redirect the trailing-slash form to the bare path.
   # Skips real folders at the web root and the API.
