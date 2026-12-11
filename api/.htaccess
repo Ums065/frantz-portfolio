@@ -22,3 +22,11 @@ RewriteRule ^uploads/new_school/([A-Za-z0-9._-]+)$ index.php?r=new-school/file/$
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(.*)$ index.php?r=$1 [QSA,L]
+
+# Uploaded pictures: every file has its own descriptive, unique name and a published file is never
+# replaced in place, so browsers and CDNs may keep it for a year (faster pages, better Core Web Vitals).
+<IfModule mod_headers.c>
+    <FilesMatch "\.(webp|jpe?g|png)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>

@@ -85,7 +85,7 @@ export default function References() {
             A documented professional timeline of Frantz Coutard from 2018 to the present. Every entry links to the original source, so nothing here has to be taken on our word.
           </p>
           <p className="reveal in d1" style={{ margin: '12px auto 0', fontSize: 14, color: 'var(--muted)', maxWidth: 640 }}>
-            See also <Link to="/awards">Awards &amp; Recognition</Link>, the <Link to="/media">Media Center</Link> and the <Link to="/about#milestones">biography timeline</Link>.
+            See also <Link to="/awards">Awards &amp; Recognition</Link>, the <Link to="/media">Media Center</Link>, the <Link to="/photos">Photo Gallery</Link> and the <Link to="/about#milestones">biography timeline</Link>.
           </p>
           <nav className="ref-jump reveal in d2" aria-label="Jump to a section">
             {GROUPS.map((g) => <a key={g} href={`#${GROUP_META[g].id}`}>{GROUP_META[g].heading}</a>)}

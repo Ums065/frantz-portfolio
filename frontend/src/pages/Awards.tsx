@@ -243,7 +243,7 @@ export default function Awards() {
               <Link to="/references">Press, Recognition &amp; Public Records</Link> page.
             </p>
             <p className="sub">
-              Learn the story behind the honors on the <Link to="/about#milestones">About page and biography timeline</Link>, or see how the press covers it in the <Link to="/media">Media Center</Link>.
+              Learn the story behind the honors on the <Link to="/about#milestones">About page and biography timeline</Link>, see how the press covers it in the <Link to="/media">Media Center</Link>, or browse the <Link to="/photos">Official Photography &amp; Media Gallery</Link>.
             </p>
           </div>
         </div>

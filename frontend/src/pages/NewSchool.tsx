@@ -2709,7 +2709,12 @@ export default function NewSchool() {
 
           <aside className="ns-hero__portrait-wrap reveal">
             <div className="ns-hero__portrait glass">
-              <img src="/assets/new-school-impact-hero.png" alt="Students interviewing a local business owner for the Student Impact Challenge" loading="eager" decoding="async" />
+              {/* The PNG address is kept as the <img> source (it is the URL Google already knows); browsers that
+                  support WebP load the 128 KB copy instead of the 2.2 MB PNG. */}
+              <picture>
+                <source type="image/webp" srcSet="/assets/new-school-impact-hero.webp" />
+                <img src="/assets/new-school-impact-hero.png" alt="Students interviewing a local business owner for the Student Impact Challenge" width={1024} height={1536} loading="eager" decoding="async" />
+              </picture>
             </div>
           </aside>
         </div>

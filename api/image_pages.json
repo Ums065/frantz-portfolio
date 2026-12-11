@@ -1,0 +1,101 @@
+{
+  "generated": "2026-12-10",
+  "note": "Written by scripts/image-audit.mjs; read by image-sitemap.php.",
+  "pages": {
+    "/": [
+      "/assets/Frants-sign.webp",
+      "/assets/Frantz-gallery1.webp",
+      "/assets/Frantz-gallery2.webp",
+      "/assets/Frantz-gallery3.webp",
+      "/assets/Frantz-gallery4.webp",
+      "/assets/Frantz-gallery5.webp",
+      "/assets/Frantz-gallery6.webp",
+      "/assets/Frantz-gallery7.webp",
+      "/assets/Frantz-gallery8.webp",
+      "/assets/Frantz-gallery9.webp",
+      "/assets/Frantz.webp",
+      "/assets/What I'm Building Now/1.webp",
+      "/assets/What I'm Building Now/2.webp",
+      "/assets/What I'm Building Now/3.webp",
+      "/assets/What I'm Building Now/4.webp",
+      "/assets/What I'm Building Now/5.webp",
+      "/assets/What I'm Building Now/6.webp",
+      "/assets/What I'm Building Now/7.webp",
+      "/assets/What I'm Building Now/8.webp",
+      "/assets/What I'm Building Now/9.webp",
+      "/assets/abstract-gold-network.webp",
+      "/assets/awards/mlk-visionary.webp",
+      "/assets/awards/ny-resolution-998.webp",
+      "/assets/awards/presidential-lifetime.webp",
+      "/assets/awards/us-senate.webp",
+      "/assets/brand-marks-grid.webp",
+      "/assets/brand-signature-white.webp",
+      "/assets/fc-logo.webp",
+      "/assets/frantz-portrait.webp",
+      "/assets/merch-cap.webp",
+      "/assets/merch-collectible.webp",
+      "/assets/merch-hoodie.webp",
+      "/assets/merch-tee.webp"
+    ],
+    "/about": [
+      "/assets/Frantz.webp",
+      "/assets/awards/frantz-coutard.webp"
+    ],
+    "/awards": [
+      "/assets/Frantz-gallery3.webp",
+      "/assets/awards/frantz-coutard.webp",
+      "/assets/awards/kedner-stiven.webp",
+      "/assets/awards/mlk-visionary.webp",
+      "/assets/awards/nassau-cultural.webp",
+      "/assets/awards/nassau-executive.webp",
+      "/assets/awards/nassau-legislature.webp",
+      "/assets/awards/ny-assembly.webp",
+      "/assets/awards/ny-resolution-998.webp",
+      "/assets/awards/presidential-lifetime.webp",
+      "/assets/awards/queens-chamber.webp",
+      "/assets/awards/us-senate.webp"
+    ],
+    "/blog": [
+      "/assets/abstract-gold-network.webp"
+    ],
+    "/contact": [],
+    "/events": [],
+    "/media": [
+      "/assets/abstract-gold-network.webp",
+      "/assets/award-presidential-medal.webp",
+      "/assets/brand-marks-grid.jpg",
+      "/assets/brand-signature-white.jpg",
+      "/assets/gallery-speaking-stage.webp"
+    ],
+    "/new-school": [
+      "/assets/awards/mlk-visionary.webp",
+      "/assets/awards/ny-assembly.webp",
+      "/assets/awards/ny-resolution-998.webp",
+      "/assets/awards/presidential-lifetime.webp",
+      "/assets/awards/us-senate.webp",
+      "/assets/frantz-half-face.webp",
+      "/assets/new-school-impact-hero.png"
+    ],
+    "/new-school/become-a-founding-sponsor": [],
+    "/partner": [
+      "/assets/Frantz-gallery7.webp",
+      "/assets/Frantz-gallery8.webp"
+    ],
+    "/privacy": [],
+    "/projects": [
+      "/assets/What I'm Building Now/1.webp",
+      "/assets/What I'm Building Now/2.webp",
+      "/assets/What I'm Building Now/3.webp",
+      "/assets/What I'm Building Now/4.webp",
+      "/assets/What I'm Building Now/5.webp",
+      "/assets/What I'm Building Now/6.webp",
+      "/assets/What I'm Building Now/7.webp",
+      "/assets/What I'm Building Now/8.webp",
+      "/assets/What I'm Building Now/9.webp"
+    ],
+    "/references": [],
+    "/resources": [],
+    "/rules": [],
+    "/terms": []
+  }
+}

@@ -149,7 +149,7 @@ export default function Media() {
           <p className="reveal in d1" style={{ margin: '12px auto 0', fontSize: 14, color: 'var(--muted)', maxWidth: 640 }}>
             This is the public <strong>Media Center</strong> for Frantz Coutard. Accredited press with an account can use the{' '}
             <Link to="/media-portal">Media Portal (sign in)</Link>. For the Student Impact Challenge, see the{' '}
-            <Link to="/rules">Official Rules</Link>. Media kit questions: use <strong>Request Media Kit</strong> below.
+            <Link to="/rules">Official Rules</Link>. Official photographs are in the <Link to="/photos">Photo Gallery</Link>. Media kit questions: use <strong>Request Media Kit</strong> below.
           </p>
         </div>
       </section>

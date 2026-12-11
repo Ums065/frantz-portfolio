@@ -438,6 +438,10 @@ try {
         }
 
         /* ---------------- PUBLIC CONTENT ---------------- */
+        /* The public Official Photography & Media Gallery (/photos): published, fully described photos only. */
+        case $key === 'GET photos': {
+            json(images_gallery_payload());
+        }
         case $key === 'GET press': {
             json(['items' => press_public_items()]);
         }
@@ -3603,13 +3607,13 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
             require_admin();
             partners_ensure_schema();
             $rows = db()->query('SELECT * FROM partners ORDER BY sort_order ASC, name ASC')->fetchAll();
+            $eventsBy = partner_events_for(array_column($rows, 'id'));
+            foreach ($rows as &$row) { $row['events'] = $eventsBy[(int) $row['id']] ?? []; }
+            unset($row);
             json(['partners' => $rows]);
         }
 
         case $key === 'GET admin/partners/settings': {
-            $eventsBy = partner_events_for(array_column($rows, 'id'));
-            foreach ($rows as &$row) { $row['events'] = $eventsBy[(int) $row['id']] ?? []; }
-            unset($row);
             require_admin();
             partners_ensure_schema();
             json(['page' => partner_page_payload(true)]);
@@ -3645,12 +3649,12 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
                 'UPDATE partners SET name=?, logo_url=?, category=?, partner_type=?, initiative=?, initiative_status=?, affiliated_entity=?, industry=?, borough=?, county=?, location=?, partner_since=?, end_date=?, website=?, blurb=?, internal_notes=?, is_featured=?, is_media_partner=?, approval_status=?, status=?, sort_order=? WHERE id=?'
             );
             $stmt->execute([$v['name'], $v['logo_url'], $v['category'], $v['partner_type'], $v['initiative'], $v['initiative_status'], $v['affiliated_entity'], $v['industry'], $v['borough'], $v['county'], $v['location'], $v['partner_since'], $v['end_date'], $v['website'], $v['blurb'], $v['internal_notes'], $v['is_featured'], $v['is_media_partner'], $v['approval_status'], $v['status'], $v['sort_order'], (int) $m[1]]);
+            // The form always sends the full events list; a request without one leaves events alone.
+            if (is_array(body()['events'] ?? null)) partner_events_save((int) $m[1], partner_events_normalize(body()['events']));
             json(['message' => 'Partner updated.']);
         }
 
         // Bulk action over several records at once: approve | pending | delete.
-            // The form always sends the full events list; a request without one leaves events alone.
-            if (is_array(body()['events'] ?? null)) partner_events_save((int) $m[1], partner_events_normalize(body()['events']));
         case $key === 'POST admin/partners/bulk': {
             require_admin();
             partners_ensure_schema();
@@ -3663,11 +3667,11 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
             if ($act === 'delete') {
                 $st = db()->prepare("DELETE FROM partners WHERE id IN ($in)");
                 $st->execute($ids);
+                partner_events_delete($ids);
             } else {
                 // The internal reference category can never be approved into public view.
                 $st = db()->prepare("UPDATE partners SET approval_status = ? WHERE id IN ($in)" . ($act === 'approve' ? " AND category <> 'internal'" : ''));
                 $st->execute(array_merge([$act === 'approve' ? 'approved' : 'pending'], $ids));
-                partner_events_delete($ids);
             }
             json(['message' => $st->rowCount() . ' record(s) updated.', 'count' => $st->rowCount()]);
         }
@@ -3685,11 +3689,11 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
             require_admin();
             partners_ensure_schema();
             db()->prepare('DELETE FROM partners WHERE id = ?')->execute([(int) $m[1]]);
+            partner_events_delete([(int) $m[1]]);
             json(['message' => 'Partner deleted.']);
         }
 
         /* ---------------- ADMIN ---------------- */
-            partner_events_delete([(int) $m[1]]);
         case $key === 'GET admin/submissions': {
             require_admin();
             // Total counts for the content/commerce/engagement sections that are
@@ -5033,6 +5037,43 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
             require_admin(); press_ensure_schema();
             db()->prepare('DELETE FROM press_items WHERE id = ?')->execute([(int) $m[1]]);
             json(['message' => 'Press item deleted.']);
+        }
+
+        /* ---------------- ADMIN: IMAGE LIBRARY + OFFICIAL PHOTO GALLERY ---------------- */
+        case $key === 'GET admin/images': {
+            require_admin();
+            json(images_admin_payload());
+        }
+        // Upload one image with its metadata (multipart). A descriptive file name is mandatory.
+        case $key === 'POST admin/images': {
+            $u = require_admin();
+            rate_limit('admin_images_upload', 120, 3600, (string) $u['id']);
+            json(['item' => images_admin_create($u), 'message' => 'Image uploaded and optimized.'], 201);
+        }
+        // Index files already on disk (uploaded before the library existed).
+        case $key === 'POST admin/images/scan': {
+            require_admin();
+            json(['added' => images_backfill_uploads(), 'message' => 'Uploads folder scanned.']);
+        }
+        // Gallery order. `ids` is an array, so it is read from body() directly (field() would stringify it).
+        case $key === 'POST admin/images/reorder': {
+            require_admin(); images_ensure_schema();
+            $ids = body()['ids'] ?? [];
+            if (!is_array($ids)) json(['error' => 'ids must be a list.'], 422);
+            $upd = db()->prepare('UPDATE site_images SET sort_order = ? WHERE id = ?');
+            foreach (array_values($ids) as $i => $id) $upd->execute([($i + 1) * 10, (int) $id]);
+            json(['message' => 'Order saved.']);
+        }
+        case $method === 'PUT' && preg_match('#^admin/images/(\d+)$#', $route, $m) === 1: {
+            require_admin();
+            json(['item' => images_admin_update((int) $m[1], body()), 'message' => 'Image details saved.']);
+        }
+        /* Removes the library RECORD only. The file stays on the server at its current address, so a
+           link or a Google Images result that already points at it keeps working. */
+        case $method === 'DELETE' && preg_match('#^admin/images/(\d+)$#', $route, $m) === 1: {
+            require_admin(); images_ensure_schema();
+            db()->prepare('DELETE FROM site_images WHERE id = ?')->execute([(int) $m[1]]);
+            json(['message' => 'Removed from the library. The file itself stays online so existing links keep working.']);
         }
 
         /* ---------------- ADMIN: POSTS CRUD ---------------- */

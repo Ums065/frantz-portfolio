@@ -19,6 +19,7 @@ const GalleryAdminPanel = lazy(() => import('../components/admin/GalleryAdminPan
 const JudgesAdminPanel = lazy(() => import('../components/admin/JudgesAdminPanel'))
 const PartnersAdminPanel = lazy(() => import('../components/admin/PartnersAdminPanel'))
 const PressAdminPanel = lazy(() => import('../components/admin/PressAdminPanel'))
+const ImagesAdminPanel = lazy(() => import('../components/admin/ImagesAdminPanel'))
 const FellowOpsAdminPanel = lazy(() => import('../components/admin/FellowOpsAdminPanel'))
 const DonationsAdminPanel = lazy(() => import('../components/admin/DonationsAdminPanel'))
 // Section list only — the panel itself stays lazy.
@@ -37,7 +38,7 @@ type TabKey =
   | 'members' | 'approvals' | 'business-requests' | 'sponsor-jobs' | 'careers' | 'ecosystem' | 'sponsors' | 'partners' | 'awards' | 'events' | 'blog'
   | 'testimonials' | 'media' | 'gallery' | 'community' | 'rsvps' | 'inventory'
   | 'ns-schools' | 'ns-ranking' | 'ns-submissions' | 'ns-interviews' | 'ns-chat' | 'ns-trendcatch' | 'ns-judges' | 'ns-timeline'
-  | 'research' | 'team-inbox' | 'press' | 'fellow-ops' | 'donations'
+  | 'research' | 'team-inbox' | 'press' | 'photos' | 'fellow-ops' | 'donations'
 
 interface NavItem { key: TabKey; label: string }
 const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
@@ -90,6 +91,7 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { key: 'media', label: 'Media Library' },
     { key: 'gallery', label: 'Gallery' },
     { key: 'press', label: 'Press / Featured' },
+    { key: 'photos', label: 'Photos & Image Library' },
   ] },
   { group: 'Engagement', items: [
     { key: 'rsvps', label: 'Event RSVPs' },
@@ -2063,6 +2065,7 @@ export default function Admin() {
         {tab === 'media' && <MediaAdmin />}
         {tab === 'gallery' && <GalleryAdminPanel />}
         {tab === 'press' && <PressAdminPanel />}
+        {tab === 'photos' && <ImagesAdminPanel />}
         {tab === 'community' && <CommunityAdmin />}
         {tab === 'rsvps' && <RsvpsAdmin />}
         {tab === 'donations' && <DonationsAdminPanel />}

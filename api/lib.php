@@ -167,7 +167,7 @@ function db_auto_migrate(): void
                     'ecosystem_ensure_schema', 'ecosystem_shared_ensure_schema', 'referral_ensure_schema',
                     'mail_queue_ensure_schema', 'password_reset_ensure_schema', 'research_ensure_schema',
                     'sponsor_jobs_ensure_schema', 'events_ensure_schema', 'fellow_ops_ensure_schema',
-                    'donations_ensure_schema', 'fellow_school_calls_ensure_schema', 'post_engagement_ensure_schema', 'post_shares_ensure_schema', 'careers_ensure_schema', 'posts_ensure_schema', 'awards_ensure_schema', 'media_handoff_20261204_seed',
+                    'donations_ensure_schema', 'fellow_school_calls_ensure_schema', 'post_engagement_ensure_schema', 'post_shares_ensure_schema', 'careers_ensure_schema', 'posts_ensure_schema', 'awards_ensure_schema', 'media_handoff_20261204_seed', 'images_ensure_schema', 'images_backfill_uploads',
                 ] as $fn) {
                     if (function_exists($fn)) {
                         try { $fn(); } catch (Throwable $e) { if (app_debug()) error_log("db_auto_migrate $fn: " . $e->getMessage()); }
@@ -5789,8 +5789,15 @@ function ecosystem_dashboard_payload(string $role, array $user): array
 
 /* ---- Shared ecosystem features: uploads, documents, requests, announcements ---- */
 
-/** Store an uploaded file (images always; PDFs when $allowDocs). Returns its URL or sends a 422/500. */
-function media_store_uploaded_file(string $fieldName = 'file', bool $allowDocs = false): string
+/**
+ * Store an uploaded file (images always; PDFs when $allowDocs). Returns its URL or sends a 422/500.
+ *
+ * Images go through images_store_upload() (api/images.php): a descriptive file name taken from the
+ * name the file was uploaded with (or $opts['name']), automatic optimization into WebP with
+ * responsive copies, a private copy of the original, and a row in the Image Library so alt text,
+ * caption and credit can be filled in. Documents keep the old behaviour.
+ */
+function media_store_uploaded_file(string $fieldName = 'file', bool $allowDocs = false, array $opts = []): string
 {
     if (empty($_FILES[$fieldName]) || ($_FILES[$fieldName]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
         json(['error' => 'No file uploaded.'], 422);
@@ -5801,6 +5808,13 @@ function media_store_uploaded_file(string $fieldName = 'file', bool $allowDocs =
     if ($allowDocs) $allowed['application/pdf'] = 'pdf';
     $mime = function_exists('mime_content_type') ? mime_content_type($f['tmp_name']) : ($f['type'] ?? '');
     if (!isset($allowed[$mime])) json(['error' => $allowDocs ? 'Only PDF, JPG, PNG or WebP files are allowed.' : 'Only JPG, PNG or WebP images are allowed.'], 422);
+
+    if ($mime !== 'application/pdf') {
+        $u = function_exists('current_user') ? current_user() : null;
+        $row = images_store_upload($f, $opts + ['user_id' => $u['id'] ?? null]);
+        return (string) $row['url'];
+    }
+
     $dir = __DIR__ . '/uploads/media';
     if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) json(['error' => 'Could not create upload directory.'], 500);
     $name = 'media-' . bin2hex(random_bytes(8)) . '.' . $allowed[$mime];
@@ -12289,3 +12303,7 @@ function award_source_url(string $url): ?string
     if ($url === '' || strlen($url) > 500) return null;
     return preg_match('#^https?://[^\s<>"\']+$#i', $url) === 1 ? $url : null;
 }
+
+/* Image library + Official Photography Gallery (descriptive file names, optimization, alt text,
+   /photos, image sitemap). Its own file so this one does not grow further; always loaded with lib. */
+require_once __DIR__ . '/images.php';

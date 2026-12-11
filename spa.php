@@ -128,6 +128,8 @@ try {
         '/about' => ['About', 'Faith, family, and purpose - the story of Frantz Coutard, award-winning entrepreneur, technology innovator, and community advocate.', '/assets/awards/frantz-coutard.webp'],
         '/awards' => ['Awards & Recognition', 'Recognized by community, county, state, federal, and national organizations — from the Queens Chamber (2023) to the Presidential Lifetime Achievement Award and the U.S. Senate.', '/assets/awards/frantz-coutard.webp'],
         '/references' => ['Press, Recognition & Public Records', 'Documented professional timeline of Frantz Coutard from 2018 to today: government recognitions, published interviews and business directory references, each linked to its original source.', '/assets/awards/frantz-coutard.webp'],
+        // 4th element: exact <title> from the Image SEO brief (Dec 2026). Keep in step with Photos.tsx.
+        '/photos' => ['Official Photography & Media Gallery', 'Explore official photographs of Frantz Coutard, including executive portraits, technology innovation, awards, community initiatives and media appearances.', '/assets/awards/frantz-coutard.webp', 'Frantz Coutard | Official Photography & Media Gallery'],
         '/careers' => ['Careers & Opportunities', 'Open roles across the Frantz Coutard ecosystem and our partner organisations. Apply online — open to applicants 18 and over.', null],
         // 4th element: the exact <title> (no " — Frantz Coutard" suffix). Keep in step with Blog.tsx.
         '/blog' => ['Blog & News', 'Explore articles and insights on technology, local commerce, entrepreneurship and community impact from Frantz Coutard, Founder & CEO of Trend Catch Network Inc.', null, 'Frantz Coutard | Technology, Entrepreneurship & Community Impact'],
@@ -256,6 +258,21 @@ try {
                     . '. Apply online — open to applicants 18 and over.';
             $known = true;
         }
+    }
+
+    /* The photography gallery: published photos come straight from the database on every request,
+       so crawlers get real <img> elements, captions and the first photo as the share image without
+       running JavaScript. An empty gallery is not a page worth indexing (noindex until the first
+       photo is published; sitemap.php leaves it out until then). */
+    $photoRows = [];
+    if ($path === '/photos' && $known) {
+        try {
+            require_once __DIR__ . '/api/config.php';
+            require_once __DIR__ . '/api/images.php';
+            header('Content-Type: text/html; charset=utf-8'); // config.php sets JSON; restore HTML
+            $photoRows = images_gallery_rows();
+            if ($photoRows) $image = (string) $photoRows[0]['url'];
+        } catch (Throwable $ignored) { $photoRows = []; }
     }
 
     /* Database unreachable: answer 503 with Retry-After, not 404 and not a
@@ -454,6 +471,37 @@ try {
                     . '<nav aria-label="Site"><a href="/">Home</a> · <a href="/about">About Frantz Coutard</a> · <a href="/awards">Awards</a> · <a href="/media">Media</a></nav></main>';
             }
         } catch (Throwable $ignored) { /* leave the shell as it is */ }
+    }
+    if ($path === '/photos' && $known) {
+        if (!$photoRows) {
+            $html = preg_replace_callback('#(<meta\s+name="robots"\s+content=")[^"]*(")#i', static fn(array $m): string => $m[1] . 'noindex, follow' . $m[2], $html) ?? $html;
+        } else {
+            // Whatever robots value a stale copy of the shell carries, a gallery with photos is indexable.
+            $html = preg_replace_callback('#(<meta\s+name="robots"\s+content=")[^"]*(")#i', static fn(array $m): string => $m[1] . 'index,follow' . $m[2], $html) ?? $html;
+            $e = static fn($v): string => htmlspecialchars((string) $v, ENT_QUOTES);
+            $cats = images_categories();
+            $by = [];
+            foreach ($photoRows as $r) $by[(string) $r['category']][] = $r;
+            $sections = '';
+            foreach ($cats as $key => [$label, $catDesc]) {
+                if (empty($by[$key])) continue;
+                $figs = '';
+                foreach ($by[$key] as $r) {
+                    $p = images_public_row($r);
+                    $figs .= '<figure><img src="' . $e($p['src']) . '"'
+                        . ($p['srcset'] !== '' ? ' srcset="' . $e($p['srcset']) . '" sizes="(max-width: 600px) 100vw, 360px"' : '')
+                        . ' alt="' . $e($p['alt']) . '"'
+                        . ($p['width'] ? ' width="' . $p['width'] . '" height="' . $p['height'] . '"' : '') . ' loading="lazy">'
+                        . '<figcaption>' . $e($p['caption'] !== '' ? $p['caption'] : $p['title'])
+                        . ($p['credit'] !== '' ? ' — Photo: ' . $e($p['credit']) : '') . '</figcaption></figure>';
+                }
+                $sections .= '<section id="' . $e($key) . '"><h2>' . $e($label) . '</h2><p>' . $e($catDesc) . '</p>' . $figs . '</section>';
+            }
+            $rootHtml = '<main><h1>Frantz Coutard — Official Photography &amp; Media Gallery</h1>'
+                . '<p>Explore selected photographs documenting my entrepreneurial journey, technology innovations, professional recognition and community leadership.</p>'
+                . $sections
+                . '<nav aria-label="Site"><a href="/">Home</a> · <a href="/about">About Frantz Coutard</a> · <a href="/awards">Awards</a> · <a href="/references">Press &amp; Public Records</a> · <a href="/media">Media</a></nav></main>';
+        }
     }
     if ($rootHtml !== '') {
         $empty = '<div id="root"></div>';

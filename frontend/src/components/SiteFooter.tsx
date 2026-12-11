@@ -35,6 +35,7 @@ export default function SiteFooter() {
               <li><Link to="/projects">Projects</Link></li>
               <li><Link to="/awards">Awards</Link></li>
               <li><Link to="/references">Press &amp; Records</Link></li>
+              <li><Link to="/photos">Photo Gallery</Link></li>
               <li><a href="/#speaking">Speaking</a></li>
               <li><Link to="/events">Events</Link></li>
               <li><Link to="/media">Media</Link></li>

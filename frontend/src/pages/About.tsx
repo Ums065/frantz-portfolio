@@ -266,6 +266,7 @@ export default function About() {
           <div className="reveal d2 about-cta">
             <Link className="btn btn--solid" to="/awards">View Awards &amp; Recognition</Link>
             <a className="btn" href="https://www.nysenate.gov/legislation/bills/2025/K998" target="_blank" rel="noopener noreferrer">NY State Assembly Resolution K998 (official record)</a>
+            <Link className="btn" to="/photos">Official Photo Gallery</Link>
             <Link className="btn" to="/#speaking">Book Frantz to Speak</Link>
           </div>
         </div>

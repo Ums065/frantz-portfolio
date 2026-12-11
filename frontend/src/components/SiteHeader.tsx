@@ -32,10 +32,11 @@ export default function SiteHeader({ home = false }: { home?: boolean }) {
   const desktopMoreRef = useRef<HTMLDivElement | null>(null)
   const desktopAwardsRef = useRef<HTMLDivElement | null>(null)
   const mobileAwardsRef = useRef<HTMLDivElement | null>(null)
-  // The Awards dropdown holds the awards page and the press / public-records page.
+  // The Awards dropdown holds the awards page, the press / public-records page and the photo gallery.
   const awardsLinks = [
     { label: 'Awards & Recognition', href: '/awards' },
     { label: 'Press & Public Records', href: '/references' },
+    { label: 'Photo Gallery', href: '/photos' },
   ]
   const awardsActive = awardsLinks.some((l) => pathname === l.href || pathname.startsWith(`${l.href}/`))
   const dashboardHref = resolveDashboardRoute(user?.role)

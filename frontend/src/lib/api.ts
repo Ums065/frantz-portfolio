@@ -798,3 +798,37 @@ export interface PostReferrer {
   opens: number
   share: number
 }
+
+/* ---- Image library + Official Photography Gallery (admin) ---- */
+export interface SiteImage {
+  id: number
+  url: string
+  filename: string
+  original_name: string | null
+  mime: string | null
+  width: number
+  height: number
+  bytes: number
+  original_bytes: number
+  variant_count: number
+  title: string
+  alt_text: string
+  caption: string
+  description: string
+  credit: string
+  rights: string
+  taken_date: string
+  category: string
+  in_gallery: number
+  status: string
+  authentic_confirmed: number
+  sort_order: number
+  name_generic: number
+  missing_alt: number
+  created_at: string
+}
+export interface SiteImagesPayload {
+  items: SiteImage[]
+  summary: { total: number; gallery_published: number; gallery_draft: number; missing_alt: number; generic_names: number }
+  categories: Array<{ key: string; label: string; description: string }>
+}

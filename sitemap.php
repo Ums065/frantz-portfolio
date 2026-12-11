@@ -72,6 +72,13 @@ try {
     }
 } catch (Throwable $e) { /* table missing on an old deploy: hold */ }
 try {
+    // The photography gallery is listed once at least one fully described photo is published.
+    require_once __DIR__ . '/api/images.php';   // needs only config.php's db(); not the whole of lib.php
+    if (count(images_gallery_rows()) > 0) {
+        $conditional[] = ['/photos', 'monthly', '0.7'];
+    }
+} catch (Throwable $e) { /* hold */ }
+try {
     if ((int) db()->query("SELECT COUNT(*) FROM career_jobs WHERE status = 'approved' AND (apply_deadline IS NULL OR apply_deadline >= CURDATE())")->fetchColumn() > 0) {
         $conditional[] = ['/careers', 'daily', '0.8'];
     }

@@ -41,6 +41,7 @@ Allow: /api/events
 Allow: /api/gallery
 Allow: /api/partners
 Allow: /api/awards
+Allow: /api/photos
 Allow: /api/press
 Allow: /api/media
 Allow: /api/testimonials
@@ -50,3 +51,4 @@ Allow: /api/new-school/overview
 Allow: /api/new-school/school-rankings
 
 Sitemap: https://frantzcoutard.com/sitemap.xml
+Sitemap: https://frantzcoutard.com/image-sitemap.xml

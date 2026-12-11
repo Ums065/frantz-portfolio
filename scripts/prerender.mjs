@@ -36,6 +36,9 @@ const API = (process.env.PRERENDER_API || 'http://localhost/frantz-portfolio/api
 
 // Public, indexable routes only (mirrors sitemap.php; auth pages excluded).
 // Per-article routes are discovered from the API below.
+// /photos is deliberately NOT prerendered: spa.php writes its photos, captions and robots value from
+// the database on every request, so a build-time snapshot (empty until the first photo is published)
+// could only go stale or carry a noindex it should not.
 const STATIC_ROUTES = [
   '/', '/about', '/projects', '/awards', '/references', '/events', '/blog', '/winners',
   '/resources', '/partner', '/media', '/store', '/contact', '/donate', '/careers',
