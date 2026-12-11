@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { api, type PartnerRow, type PartnerPage, type PartnerImpact, type PartnerCategory } from '../../lib/api'
+import { api, type PartnerRow, type PartnerPage, type PartnerImpact, type PartnerCategory, type PartnerEvent } from '../../lib/api'
 import { EcoTable, EcoStatChips } from './EcosystemAdminPanel'
 
 interface EcoAcct { user_id: number; role: string; org_name: string; email: string; approval_status: string; public_listed?: number; has_logo?: boolean; logo_url?: string | null; public_type?: string | null; public_featured?: number }
@@ -25,7 +25,7 @@ const optStyle = { background: '#181509', color: 'var(--ivory)' }
 const danger: React.CSSProperties = { color: '#e08a8a', borderColor: '#e08a8a' }
 const grid = (min: number): React.CSSProperties => ({ display: 'grid', gap: 12, gridTemplateColumns: `repeat(auto-fit,minmax(min(${min}px,100%),1fr))` })
 
-const emptyPartner = (): Partial<PartnerRow> => ({ name: '', logo_url: '', category: 'community', partner_type: '', initiative: '', initiative_status: null, affiliated_entity: '', partner_since: '', end_date: '', website: '', blurb: '', internal_notes: '', approval_status: 'pending', is_featured: 0, is_media_partner: 0, status: 'published', sort_order: 0 })
+const emptyPartner = (): Partial<PartnerRow> => ({ name: '', logo_url: '', category: 'community', partner_type: '', events: [], affiliated_entity: '', partner_since: '', end_date: '', website: '', blurb: '', internal_notes: '', approval_status: 'pending', is_featured: 0, is_media_partner: 0, status: 'published', sort_order: 0 })
 
 type Sub = 'records' | 'logos' | 'content'
 
@@ -82,6 +82,11 @@ export default function PartnersAdminPanel() {
     try { await api.del(`admin/partner/${r.id}`); load() } catch { toast('Could not delete.') }
   }
   const set = (patch: Partial<PartnerRow>) => setEditing((e) => ({ ...(e || {}), ...patch }))
+  /* Events a sponsor took part in: one card, many events. */
+  const events = editing?.events || []
+  const setEvent = (i: number, patch: Partial<PartnerEvent>) => set({ events: events.map((ev, j) => (j === i ? { ...ev, ...patch } : ev)) })
+  const addEvent = () => set({ events: [...events, { title: '', event_date: null, role: null, status: 'completed' }] })
+  const removeEvent = (i: number) => set({ events: events.filter((_, j) => j !== i) })
   const save = async () => {
     if (!editing) return
     setErr('')
@@ -185,8 +190,8 @@ export default function PartnersAdminPanel() {
               head={['Logo', 'Organization', 'Section', 'Year', 'Approval', 'Status', '']}
               rows={rows}
               pageSize={10}
-              searchPlaceholder="Search name, role, initiative…"
-              searchText={(r) => `${r.name} ${r.partner_type || ''} ${r.initiative || ''} ${r.affiliated_entity || ''} ${catLabel(r.category)}`}
+              searchPlaceholder="Search name, role, event…"
+              searchText={(r) => `${r.name} ${r.partner_type || ''} ${(r.events || []).map((e) => `${e.title} ${e.role || ''}`).join(' ')} ${r.affiliated_entity || ''} ${catLabel(r.category)}`}
               filters={[
                 { label: 'sections', options: CATEGORIES.map((c) => c.value), valueOf: (r) => r.category || 'community', optLabel: (o) => catShort(o) },
                 { label: 'approvals', options: ['approved', 'pending'], valueOf: (r) => r.approval_status || 'pending', optLabel: (o) => (o === 'approved' ? 'Approved' : 'Pending') },
@@ -205,7 +210,8 @@ export default function PartnersAdminPanel() {
                     <div style={{ textAlign: 'inherit' }}>
                       <button type="button" onClick={() => { setEditing({ ...r }); setErr('') }} style={{ background: 'none', border: 0, padding: 0, color: 'var(--ivory)', font: 'inherit', fontWeight: 700, cursor: 'pointer', textAlign: 'inherit' }}>{r.name}</button>
                       {r.partner_type && <div className="msub" style={{ fontSize: 12 }}>{r.partner_type}</div>}
-                      {r.initiative && <div className="msub" style={{ fontSize: 12 }}>{r.initiative}{r.initiative_status ? ` (${r.initiative_status})` : ''}</div>}
+                      {(r.events || []).slice(0, 2).map((ev, i) => <div key={i} className="msub" style={{ fontSize: 12 }}>{ev.title}{ev.status ? ` (${ev.status})` : ''}</div>)}
+                      {(r.events || []).length > 2 && <div className="msub" style={{ fontSize: 12 }}>+ {(r.events || []).length - 2} more event{(r.events || []).length - 2 === 1 ? '' : 's'}</div>}
                     </div>
                   </td>
                   <td data-label="Section">{catShort(r.category)}</td>
@@ -376,8 +382,6 @@ export default function PartnersAdminPanel() {
               <div style={grid(200)}>
                 <label style={lbl}>Public section<select value={editing.category || 'community'} onChange={(e) => set({ category: e.target.value as PartnerCategory })} style={inp}>{CATEGORIES.map((c) => <option key={c.value} style={optStyle} value={c.value}>{c.label}</option>)}</select></label>
                 <label style={lbl}>Designation / role (event-specific)<input list="partner-designations" value={editing.partner_type || ''} onChange={(e) => set({ partner_type: e.target.value })} style={inp} /><datalist id="partner-designations">{DESIGNATIONS.map((t) => <option key={t} value={t} />)}</datalist></label>
-                <label style={lbl}>Initiative<input value={editing.initiative || ''} onChange={(e) => set({ initiative: e.target.value })} placeholder="e.g. Thanksgiving 2026 turkey distribution" style={inp} /></label>
-                <label style={lbl}>Initiative status<select value={editing.initiative_status || ''} onChange={(e) => set({ initiative_status: (e.target.value || null) as PartnerRow['initiative_status'] })} style={inp}><option style={optStyle} value="">Not shown</option><option style={optStyle} value="completed">Completed</option><option style={optStyle} value="planned">Planned (not yet happened)</option></select></label>
                 <label style={lbl}>Affiliated entity<input value={editing.affiliated_entity || ''} onChange={(e) => set({ affiliated_entity: e.target.value })} placeholder="e.g. TrendCatch Gives Back Inc." style={inp} /></label>
                 <label style={lbl}>Start year<input value={editing.partner_since || ''} onChange={(e) => set({ partner_since: e.target.value })} placeholder="e.g. 2026" style={inp} /></label>
                 <label style={lbl}>End year / date (blank = current)<input value={editing.end_date || ''} onChange={(e) => set({ end_date: e.target.value })} placeholder="e.g. 2026 or 2026-12-31" style={inp} /></label>
@@ -385,6 +389,25 @@ export default function PartnersAdminPanel() {
                 <label style={lbl}>Sort order<input type="number" value={editing.sort_order ?? 0} onChange={(e) => set({ sort_order: Number(e.target.value) })} style={inp} /></label>
                 <label style={lbl}>Status<select value={editing.status || 'published'} onChange={(e) => set({ status: e.target.value })} style={inp}><option style={optStyle} value="published">Published</option><option style={optStyle} value="draft">Draft (hidden)</option></select></label>
                 <label style={lbl}>Owner approval<select value={editing.approval_status || 'pending'} onChange={(e) => set({ approval_status: e.target.value as PartnerRow['approval_status'] })} style={inp}><option style={optStyle} value="pending">Pending (hidden)</option><option style={optStyle} value="approved">Approved (public)</option></select></label>
+              </div>
+              <div style={{ display: 'grid', gap: 10, padding: 12, border: '1px solid var(--line)', borderRadius: 10, minWidth: 0 }}>
+                <div>
+                  <h4 className="gold-text" style={{ margin: 0 }}>Events this sponsor took part in</h4>
+                  <p className="msub" style={{ margin: '4px 0 0' }}>One card per sponsor: add every event here instead of creating a second card. Newest shows first on the public page. Mark an event <strong>Planned</strong> until it has actually happened.</p>
+                </div>
+                {events.length === 0 && <p className="msub" style={{ margin: 0 }}>No events yet.</p>}
+                {events.map((ev, i) => (
+                  <div key={ev.id ?? `new-${i}`} style={{ display: 'grid', gap: 8, padding: 10, border: '1px dashed var(--line)', borderRadius: 8, minWidth: 0 }}>
+                    <label style={lbl}>Event<input value={ev.title} onChange={(e) => setEvent(i, { title: e.target.value })} placeholder="e.g. Thanksgiving 2026 — 500 Turkey Giveaway" maxLength={200} style={inp} /></label>
+                    <div style={grid(130)}>
+                      <label style={lbl}>Date<input value={ev.event_date || ''} onChange={(e) => setEvent(i, { event_date: e.target.value || null })} placeholder="2026 or 2026-11-22" maxLength={10} style={inp} /></label>
+                      <label style={lbl}>Their role<input value={ev.role || ''} onChange={(e) => setEvent(i, { role: e.target.value || null })} placeholder="e.g. Presenting Sponsor" maxLength={120} style={inp} /></label>
+                      <label style={lbl}>Status<select value={ev.status || ''} onChange={(e) => setEvent(i, { status: (e.target.value || null) as PartnerEvent['status'] })} style={inp}><option style={optStyle} value="">Not shown</option><option style={optStyle} value="completed">Completed</option><option style={optStyle} value="planned">Planned (not yet happened)</option></select></label>
+                    </div>
+                    <button className="btn btn--sm" type="button" style={{ ...danger, justifySelf: 'start' }} onClick={() => removeEvent(i)}>Remove event</button>
+                  </div>
+                ))}
+                {events.length < 40 && <button className="btn btn--sm" type="button" onClick={addEvent} style={{ justifySelf: 'start' }}>+ Add event</button>}
               </div>
               <label style={lbl}>Public description<textarea value={editing.blurb || ''} onChange={(e) => set({ blurb: e.target.value })} rows={3} style={{ ...inp, resize: 'vertical' }} /></label>
               <label style={lbl}>Private verification notes (never public)<textarea value={editing.internal_notes || ''} onChange={(e) => set({ internal_notes: e.target.value })} rows={3} placeholder="Agreement, logo permission, who confirmed it and when…" style={{ ...inp, resize: 'vertical', borderStyle: 'dashed' }} /></label>

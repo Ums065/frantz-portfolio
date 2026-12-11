@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { api, type PartnersPayload, type PartnerRow, type PartnerPage, type PartnerImpact } from '../lib/api'
+import { api, type PartnersPayload, type PartnerRow, type PartnerPage, type PartnerImpact, type PartnerEvent } from '../lib/api'
 import { useSeo } from '../hooks/useSeo'
 import { PERSON_REF, SITE_ORIGIN } from '../lib/seoIdentity'
 
@@ -86,6 +86,11 @@ const CSS = `
 .opartners .obadge{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:6px;padding:3px 8px;border:1px solid rgba(255,255,255,.18);color:var(--muted,#B6B0A2);}
 .opartners .obadge--planned{border-color:rgba(240,196,80,.55);color:var(--gold-light,#F5D48A);}
 .opartners .obadge--completed{border-color:rgba(143,191,150,.55);color:var(--green-bright,#8FBF96);}
+.opartners .oevents{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:0;border-top:1px solid var(--line,rgba(201,168,76,.16));}
+.opartners .oevents li{padding:11px 0;border-bottom:1px solid var(--line,rgba(201,168,76,.16));display:flex;flex-direction:column;gap:5px;}
+.opartners .oevents__t{color:var(--ivory,#F5EFE6);font-size:14px;line-height:1.5;font-weight:600;}
+.opartners .oevents__m{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--muted-dim,#807768);font-size:12.5px;}
+.opartners .oevents__h{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold,#C9A84C);margin:10px 0 0;}
 .opartners .onote{color:var(--muted-dim,#807768);font-size:13px;line-height:1.6;margin:22px 0 0;max-width:760px;}
 .opartners .osr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
 /* impact */
@@ -123,8 +128,39 @@ function ExtLink({ href, children }: { href: string; children: ReactNode }) {
   )
 }
 
+/* "2026-11-22" -> "Nov 22, 2026"; a bare year stays a year. */
+const eventDate = (d: string | null): string => {
+  if (!d) return ''
+  const m = d.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  if (!m) return d
+  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+}
+
+function EventList({ events }: { events: PartnerEvent[] }) {
+  return (
+    <>
+      <p className="oevents__h">{events.length === 1 ? 'Event' : `${events.length} events`}</p>
+      <ul className="oevents">
+        {events.map((e, i) => (
+          <li key={e.id ?? i}>
+            <span className="oevents__t">{e.title}</span>
+            {(!!e.event_date || !!e.role || !!e.status) && (
+              <span className="oevents__m">
+                {e.event_date && <span>{eventDate(e.event_date)}</span>}
+                {e.role && <span>{e.role}</span>}
+                {e.status && <span className={`obadge obadge--${e.status}`}>{e.status === 'planned' ? 'Planned' : 'Completed'}</span>}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
 function PartnerCard({ p, feat }: { p: PartnerRow; feat?: boolean }) {
   const year = yearLabel(p)
+  const events = p.events || []
   return (
     <li>
       <article className={`ocard${feat ? ' ocard--feat' : ''}`}>
@@ -135,12 +171,14 @@ function PartnerCard({ p, feat }: { p: PartnerRow; feat?: boolean }) {
         )}
         {p.partner_type && <span className="ocard__role">{p.partner_type}</span>}
         <h3 className="ocard__name">{p.website ? <ExtLink href={p.website}>{p.name}</ExtLink> : p.name}</h3>
-        {p.initiative && <p className="ocard__init">{p.initiative}</p>}
         {p.blurb && <p className="ocard__init">{p.blurb}</p>}
-        {(!!year || !!p.initiative_status || !!p.is_historical) && (
+        {events.length > 0
+          ? <EventList events={events} />
+          : p.initiative && <p className="ocard__init">{p.initiative}</p>}
+        {((!events.length && (!!year || !!p.initiative_status)) || !!p.is_historical) && (
           <div className="ocard__meta">
-            {year && <span>{year}</span>}
-            {p.initiative_status && <span className={`obadge obadge--${p.initiative_status}`}>{p.initiative_status === 'planned' ? 'Planned' : 'Completed'}</span>}
+            {!events.length && year && <span>{year}</span>}
+            {!events.length && p.initiative_status && <span className={`obadge obadge--${p.initiative_status}`}>{p.initiative_status === 'planned' ? 'Planned' : 'Completed'}</span>}
             {!!p.is_historical && <span className="obadge">Historical</span>}
           </div>
         )}

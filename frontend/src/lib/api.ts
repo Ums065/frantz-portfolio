@@ -280,6 +280,16 @@ export interface AwardRow {
 }
 
 export type PartnerCategory = 'featured' | 'community' | 'technology' | 'affiliated' | 'internal'
+/** One event a partner/sponsor took part in. A partner has many; the card stays single. */
+export interface PartnerEvent {
+  id?: number
+  title: string
+  /** A year ("2026") or a full date ("2026-11-22"); null when not given. */
+  event_date: string | null
+  /** The sponsor's role at this event, e.g. "Presenting Sponsor". */
+  role: string | null
+  status: 'completed' | 'planned' | null
+}
 export interface PartnerRow {
   id: number
   name: string
@@ -288,8 +298,11 @@ export interface PartnerRow {
   category?: PartnerCategory
   /** The public designation / event-specific role, e.g. "Community Event Host". */
   partner_type: string | null
+  /** Legacy single-event line; moved into `events` on migration and no longer edited. */
   initiative?: string | null
   initiative_status?: 'completed' | 'planned' | null
+  /** Every event this partner took part in, newest first. */
+  events?: PartnerEvent[]
   affiliated_entity?: string | null
   industry: string | null
   borough: string | null

@@ -131,7 +131,7 @@ function ensure_session_version_column(): void
  * request after a deploy, db_auto_migrate() notices the stored version is behind
  * and runs every *_ensure_schema() once; afterwards it's a single cheap SELECT.
  */
-const APP_SCHEMA_VERSION = 20261208; // yyyymmdd + seq — raise on each schema change
+const APP_SCHEMA_VERSION = 20261211; // yyyymmdd + seq — raise on each schema change
 
 /**
  * One-shot, version-gated auto-migration. Runs on app bootstrap: if the DB's
@@ -3641,8 +3641,120 @@ function partners_ensure_schema(): void
     } catch (Throwable $e) {
         if (app_debug()) error_log('partners columns: ' . $e->getMessage());
     }
+    /* One sponsor card, many events: each event a sponsor took part in is a row here, so the
+       same organization is never entered twice. Deleted explicitly with the partner (see
+       partner_events_delete). */
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS partner_events (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            partner_id INT NOT NULL,
+            title VARCHAR(200) NOT NULL,
+            event_date VARCHAR(12) DEFAULT NULL,
+            role VARCHAR(120) DEFAULT NULL,
+            status VARCHAR(12) DEFAULT NULL,
+            sort_order INT NOT NULL DEFAULT 0,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_partner_events_partner (partner_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
     $ready = true;
     partner_seed_defaults();
+}
+
+/** A year ("2026") or a full date ("2026-11-22", also typed as 2026/11/22) -> canonical form, else null. */
+function partner_event_date($v): ?string
+{
+    $v = trim((string) $v);
+    if (preg_match('/^(\d{4})$/', $v)) return $v;
+    if (preg_match('/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/', $v, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+        return sprintf('%04d-%02d-%02d', $m[1], $m[2], $m[3]);
+    }
+    return null;
+}
+
+/** Events for the given partner ids, grouped by partner id. Newest first; undated last. */
+function partner_events_for(array $ids): array
+{
+    $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn(int $i): bool => $i > 0)));
+    if (!$ids) return [];
+    $in = implode(',', array_fill(0, count($ids), '?'));
+    $stmt = db()->prepare(
+        "SELECT id, partner_id, title, event_date, role, status FROM partner_events
+         WHERE partner_id IN ($in)
+         ORDER BY (event_date IS NULL OR event_date = '') ASC, event_date DESC, id ASC"
+    );
+    $stmt->execute($ids);
+    $out = [];
+    foreach ($stmt->fetchAll() as $r) {
+        $pid = (int) $r['partner_id'];
+        $out[$pid][] = [
+            'id' => (int) $r['id'],
+            'title' => (string) $r['title'],
+            'event_date' => $r['event_date'] !== null && $r['event_date'] !== '' ? (string) $r['event_date'] : null,
+            'role' => $r['role'] !== null && $r['role'] !== '' ? (string) $r['role'] : null,
+            'status' => $r['status'] ?: null,
+        ];
+    }
+    return $out;
+}
+
+/** Bound + validate events from an admin request body. A date is a year or a full YYYY-MM-DD. */
+function partner_events_normalize($list): array
+{
+    $out = [];
+    foreach (is_array($list) ? $list : [] as $e) {
+        if (!is_array($e)) continue;
+        $title = mb_substr(trim((string) ($e['title'] ?? '')), 0, 200);
+        if ($title === '') continue;
+        $date = partner_event_date($e['event_date'] ?? '') ?? '';
+        $st = (string) ($e['status'] ?? '');
+        $out[] = [
+            'title' => $title,
+            'event_date' => $date !== '' ? $date : null,
+            'role' => mb_substr(trim((string) ($e['role'] ?? '')), 0, 120) ?: null,
+            'status' => in_array($st, ['completed', 'planned'], true) ? $st : null,
+        ];
+        if (count($out) >= 40) break;
+    }
+    return $out;
+}
+
+/** Replace a partner's events with the submitted list (the admin form always sends the full list). */
+function partner_events_save(int $partnerId, array $events): void
+{
+    $pdo = db();
+    $pdo->prepare('DELETE FROM partner_events WHERE partner_id = ?')->execute([$partnerId]);
+    $ins = $pdo->prepare('INSERT INTO partner_events (partner_id, title, event_date, role, status, sort_order) VALUES (?,?,?,?,?,?)');
+    foreach ($events as $i => $e) {
+        $ins->execute([$partnerId, $e['title'], $e['event_date'], $e['role'], $e['status'], $i]);
+    }
+}
+
+function partner_events_delete(array $partnerIds): void
+{
+    $ids = array_values(array_filter(array_map('intval', $partnerIds), static fn(int $i): bool => $i > 0));
+    if (!$ids) return;
+    $in = implode(',', array_fill(0, count($ids), '?'));
+    db()->prepare("DELETE FROM partner_events WHERE partner_id IN ($in)")->execute($ids);
+}
+
+/** One-time move of the old single "initiative" line on each partner into its events list, so
+ *  nothing already entered is lost. Recorded in app_meta; the old columns are then cleared. */
+function partner_events_migrate(): void
+{
+    $pdo = db();
+    $pdo->exec("CREATE TABLE IF NOT EXISTS app_meta (meta_key VARCHAR(64) NOT NULL PRIMARY KEY, meta_value VARCHAR(255) DEFAULT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $done = $pdo->query("SELECT meta_value FROM app_meta WHERE meta_key = 'partner_events_20261211' LIMIT 1")->fetchColumn();
+    if ($done) return;
+    $rows = $pdo->query("SELECT id, initiative, initiative_status, partner_since, end_date FROM partners WHERE initiative IS NOT NULL AND initiative <> ''")->fetchAll();
+    $ins = $pdo->prepare('INSERT INTO partner_events (partner_id, title, event_date, role, status, sort_order) VALUES (?,?,?,?,?,0)');
+    $clear = $pdo->prepare('UPDATE partners SET initiative = NULL, initiative_status = NULL WHERE id = ?');
+    foreach ($rows as $r) {
+        $d = partner_event_date($r['end_date'] ?: $r['partner_since']);
+        $ins->execute([(int) $r['id'], mb_substr((string) $r['initiative'], 0, 200), $d, null, $r['initiative_status'] ?: null]);
+        $clear->execute([(int) $r['id']]);
+    }
+    $pdo->exec("INSERT INTO app_meta (meta_key, meta_value) VALUES ('partner_events_20261211', '1') ON DUPLICATE KEY UPDATE meta_value = '1'");
 }
 
 function partner_setting_get(string $key, string $default = ''): string
@@ -3773,6 +3885,7 @@ function partner_seed_defaults(): void
 {
     try {
         partner_apply_brief();
+        partner_events_migrate();
     } catch (Throwable $e) {
         if (app_debug()) error_log('partner brief migration: ' . $e->getMessage());
     }
@@ -3939,11 +4052,15 @@ function partner_public_payload(): array
          WHERE status = 'published' AND approval_status = 'approved' AND category <> 'internal'"
     )->fetchAll();
     $today = site_today();
+    $eventsBy = partner_events_for(array_column($adminRows, 'id'));
     foreach ($adminRows as &$ar) {
         $ar['source'] = 'admin';
+        $ar['events'] = $eventsBy[(int) $ar['id']] ?? [];
         $end = trim((string) ($ar['end_date'] ?? ''));
         // A year ends with that year; a full date ends on that date. Past either, the card is historical.
         $ar['is_historical'] = $end !== '' && (preg_match('/^\d{4}$/', $end) ? $end < substr($today, 0, 4) : $end < $today) ? 1 : 0;
+        // A sponsor with an event still to come is current, whatever end date was typed.
+        foreach ($ar['events'] as $ev) { if (($ev['status'] ?? '') === 'planned') { $ar['is_historical'] = 0; break; } }
     }
     unset($ar);
 

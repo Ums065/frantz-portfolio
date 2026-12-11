@@ -3607,6 +3607,9 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
         }
 
         case $key === 'GET admin/partners/settings': {
+            $eventsBy = partner_events_for(array_column($rows, 'id'));
+            foreach ($rows as &$row) { $row['events'] = $eventsBy[(int) $row['id']] ?? []; }
+            unset($row);
             require_admin();
             partners_ensure_schema();
             json(['page' => partner_page_payload(true)]);
@@ -3628,7 +3631,9 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
             );
             $stmt->execute([$v['name'], $v['logo_url'], $v['category'], $v['partner_type'], $v['initiative'], $v['initiative_status'], $v['affiliated_entity'], $v['industry'], $v['borough'], $v['county'], $v['location'], $v['partner_since'], $v['end_date'], $v['website'], $v['blurb'], $v['internal_notes'], $v['is_featured'], $v['is_media_partner'], $v['approval_status'], $v['status'], $v['sort_order']]);
-            json(['id' => (int) db()->lastInsertId(), 'message' => 'Partner created.'], 201);
+            $newId = (int) db()->lastInsertId();
+            if (is_array(body()['events'] ?? null)) partner_events_save($newId, partner_events_normalize(body()['events']));
+            json(['id' => $newId, 'message' => 'Partner created.'], 201);
         }
 
         case $method === 'PUT' && preg_match('#^admin/partner/(\d+)$#', $route, $m) === 1: {
@@ -3644,6 +3649,8 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
         }
 
         // Bulk action over several records at once: approve | pending | delete.
+            // The form always sends the full events list; a request without one leaves events alone.
+            if (is_array(body()['events'] ?? null)) partner_events_save((int) $m[1], partner_events_normalize(body()['events']));
         case $key === 'POST admin/partners/bulk': {
             require_admin();
             partners_ensure_schema();
@@ -3660,6 +3667,7 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
                 // The internal reference category can never be approved into public view.
                 $st = db()->prepare("UPDATE partners SET approval_status = ? WHERE id IN ($in)" . ($act === 'approve' ? " AND category <> 'internal'" : ''));
                 $st->execute(array_merge([$act === 'approve' ? 'approved' : 'pending'], $ids));
+                partner_events_delete($ids);
             }
             json(['message' => $st->rowCount() . ' record(s) updated.', 'count' => $st->rowCount()]);
         }
@@ -3681,6 +3689,7 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
         }
 
         /* ---------------- ADMIN ---------------- */
+            partner_events_delete([(int) $m[1]]);
         case $key === 'GET admin/submissions': {
             require_admin();
             // Total counts for the content/commerce/engagement sections that are
