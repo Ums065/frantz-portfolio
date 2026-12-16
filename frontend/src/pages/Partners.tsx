@@ -75,8 +75,8 @@ const CSS = `
 .opartners .ocard{background:linear-gradient(180deg,rgba(40,34,18,.42),rgba(12,11,8,.62));border:1px solid var(--glass-edge,rgba(201,168,76,.20));border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:8px;height:100%;transition:transform .5s var(--ease,ease),box-shadow .5s var(--ease,ease),border-color .5s var(--ease,ease);}
 .opartners .ocard:hover{transform:translateY(-4px);border-color:rgba(240,192,96,.55);box-shadow:0 22px 60px -20px rgba(15,91,58,.22),0 0 0 1px rgba(201,168,76,.28);}
 .opartners .ocard--feat{border-color:rgba(240,192,96,.42);background:linear-gradient(160deg,rgba(201,168,76,.12),rgba(12,11,8,.62));}
-.opartners .ocard__logo{height:72px;display:flex;align-items:center;margin-bottom:6px;}
-.opartners .ocard__logo img{max-height:72px;max-width:180px;width:auto;height:auto;object-fit:contain;background:#fff;border-radius:8px;padding:6px;}
+.opartners .ocard__logo{display:flex;align-items:center;margin-bottom:10px;}
+.opartners .ocard__logo img{max-height:150px;max-width:min(100%,320px);width:auto;height:auto;min-height:110px;object-fit:contain;background:#fff;border-radius:12px;padding:10px;}
 .opartners .ocard__role{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold-light,#F5D48A);background:rgba(201,168,76,.08);border:1px solid var(--line,rgba(201,168,76,.16));border-radius:999px;padding:4px 12px;}
 .opartners .ocard__name{color:var(--ivory,#F5EFE6);font-weight:700;font-size:18px;line-height:1.3;margin:0;font-family:var(--f-body,Inter,system-ui,sans-serif);}
 .opartners .ocard__name a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(201,168,76,.5);}
@@ -166,7 +166,7 @@ function PartnerCard({ p, feat }: { p: PartnerRow; feat?: boolean }) {
       <article className={`ocard${feat ? ' ocard--feat' : ''}`}>
         {p.logo_url && (
           <div className="ocard__logo">
-            <img src={p.logo_url} alt={`${p.name} logo`} width={180} height={72} loading="lazy" decoding="async" />
+            <img src={p.logo_url} alt={`${p.name} logo`} width={320} height={150} loading="lazy" decoding="async" />
           </div>
         )}
         {p.partner_type && <span className="ocard__role">{p.partner_type}</span>}
