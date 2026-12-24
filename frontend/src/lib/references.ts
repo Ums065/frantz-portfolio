@@ -93,6 +93,20 @@ const refs: ExternalRef[] = [
 
   /* ---------------- Published media & interviews ---------------- */
   {
+    /* Read from the source page on 2026-12-24. */
+    id: 'manhattan-business-review-2026',
+    group: 'media',
+    title: 'Building Technology for Neighborhood Merchants',
+    source: 'The Manhattan Business Review',
+    dateLabel: 'December 23, 2026',
+    iso: '2026-12-23',
+    description:
+      'A Q&A interview in which Frantz Coutard, founder of Trend Catch Network, discusses building affordable digital signage and savings tools for independent merchants in Queens and Nassau County.',
+    url: 'https://tmbusinessnyc.org/story/building-technology-for-neighborhood-merchants/',
+    cta: 'Read Original Interview',
+    verified: true,
+  },
+  {
     id: 'omega-underground-2022',
     group: 'media',
     title: 'How Frantz Coutard Is Achieving Success in Out of Home Advertising for Politicians and Supermarkets',
@@ -209,4 +223,5 @@ export const documentedTimeline: TimelineEntry[] = [
   { when: 'June 2026', iso: '2026-06-29', text: 'Trend Catch Network Inc (Delaware, incorporated June 16, 2026) files its Application of Authority to do business in New York; approved July 16, 2026.', ref: 'opengovny-corporation-7968679' },
   { when: 'March 4, 2026', iso: '2026-03-04', text: 'New York State Assembly adopts Resolution K998 honoring Frantz Coutard.', ref: 'ny-assembly-resolution-k998' },
   { when: 'March 22, 2026', iso: '2026-03-22', text: 'Designated for special recognition at the Dr. Martin Luther King, Jr. Visionary Awards Gala.', ref: 'mlk-gala-program' },
+  { when: 'December 2026', iso: '2026-12-23', text: 'Interviewed by The Manhattan Business Review on technology for neighborhood merchants.', ref: 'manhattan-business-review-2026' },
 ]
