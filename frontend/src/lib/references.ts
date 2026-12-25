@@ -93,6 +93,20 @@ const refs: ExternalRef[] = [
 
   /* ---------------- Published media & interviews ---------------- */
   {
+    /* Read from the source page on 2026-12-25. */
+    id: 'qns-south-hollis-toy-drive-2026',
+    group: 'media',
+    title: 'Queens nonprofit spreads holiday cheer with toy drive at South Hollis Library ahead of Christmas',
+    source: 'QNS (Schneps Media) — by Shane O’Brien',
+    dateLabel: 'December 24, 2026',
+    iso: '2026-12-24',
+    description:
+      'News coverage of the December 23, 2026 toy drive held by TrendCatch Gives Back Inc at the Queens Public Library South Hollis branch, where 500 toys were given to local children. Frantz Coutard, the founder, is quoted on why the giveaway matters to him.',
+    url: 'https://qns.com/2026/12/south-hollis-christmas-toy-drive/',
+    cta: 'View Original Source',
+    verified: true,
+  },
+  {
     /* Read from the source page on 2026-12-24. */
     id: 'manhattan-business-review-2026',
     group: 'media',
@@ -224,4 +238,5 @@ export const documentedTimeline: TimelineEntry[] = [
   { when: 'March 4, 2026', iso: '2026-03-04', text: 'New York State Assembly adopts Resolution K998 honoring Frantz Coutard.', ref: 'ny-assembly-resolution-k998' },
   { when: 'March 22, 2026', iso: '2026-03-22', text: 'Designated for special recognition at the Dr. Martin Luther King, Jr. Visionary Awards Gala.', ref: 'mlk-gala-program' },
   { when: 'December 2026', iso: '2026-12-23', text: 'Interviewed by The Manhattan Business Review on technology for neighborhood merchants.', ref: 'manhattan-business-review-2026' },
+  { when: 'December 2026', iso: '2026-12-24', text: 'QNS covers the TrendCatch Gives Back holiday toy drive at the South Hollis branch of Queens Public Library.', ref: 'qns-south-hollis-toy-drive-2026' },
 ]
