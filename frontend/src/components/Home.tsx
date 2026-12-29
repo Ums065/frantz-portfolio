@@ -15,7 +15,6 @@ import PlatformCard from './PlatformCard'
 
 const logo = BRAND_LOGO
 const portrait = '/assets/frantz-portrait.webp'
-const halfFace = portrait
 const signatureWordmark = '/assets/brand-signature-white.webp'
 const brandMarks = '/assets/brand-marks-grid.webp'
 const abstractNetwork = '/assets/abstract-gold-network.webp'
@@ -430,9 +429,14 @@ export default function Home() {
   return (
     <main id="main-content">
       <section className="hero" id="home">
-        <div className="hero__ghost"><img src={portrait} alt="" decoding="async" /></div>
-        <canvas id="particles" />
-        <div className="hero__portrait"><img src={halfFace} alt="Frantz Coutard portrait" decoding="async" fetchPriority="high" /></div>
+        <div className="hero__scenes" aria-hidden="true">
+          <div className="hero__scene hero__map" />
+          <div className="hero__scene hero__dust"><span>2027</span></div>
+          <div className="hero__scene hero__city" />
+          <div className="hero__scene hero__marble" />
+        </div>
+        <canvas id="particles" aria-hidden="true" />
+        <div className="hero__portrait"><img src={portrait} alt="Frantz Coutard portrait" decoding="async" fetchPriority="high" /></div>
         <div className="hero__content">
           <div className="hero__mono"><img src={logo} alt="" decoding="async" /></div>
           <h1 className="hero__name">Frantz Coutard</h1>

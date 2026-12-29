@@ -1450,26 +1450,55 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 }
 #particles { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
 
-/* oversized ghost of the face for depth â€” sits behind particles */
-.hero__ghost {
-  position: absolute; right: -6%; top: -8%; bottom: -8%; width: 70%;
-  z-index: 0; pointer-events: none;
-  -webkit-mask-image: radial-gradient(60% 60% at 60% 45%, #000 0%, rgba(0,0,0,0.4) 45%, transparent 72%);
-  mask-image: radial-gradient(60% 60% at 60% 45%, #000 0%, rgba(0,0,0,0.4) 45%, transparent 72%);
-  opacity: 0.10;
+/* Four seven-second scenes overlap for two seconds at each transition. */
+.hero__scenes, .hero__scene, .hero__scenes::after {
+  position: absolute; inset: 0; pointer-events: none;
 }
-.hero__ghost img {
-  width: 100%; height: 100%; object-fit: cover; object-position: center top;
-  filter: grayscale(0.3) contrast(1.1) sepia(0.4) saturate(1.4) hue-rotate(-8deg);
+.hero__scenes { background: #080808; overflow: hidden; }
+.hero__scene {
+  background: center / cover no-repeat;
+  opacity: 0;
+  animation: hero-scene 28s linear infinite;
+}
+.hero__map { background-image: url('/assets/hero-map.webp'); animation-delay: -2s; }
+.hero__dust { background-image: url('/assets/hero-dust.webp'); animation-delay: -23s; }
+.hero__city {
+  background-image: linear-gradient(90deg, transparent 22%, #080808b8 56%, #08080842),
+                    url('/assets/hero-city.webp');
+  animation-delay: -16s;
+}
+.hero__marble { background-image: url('/assets/hero-marble.webp'); animation-delay: -9s; }
+.hero__dust span {
+  position: absolute; top: 10%; right: 5%;
+  font: 9vw/1 Georgia, serif; letter-spacing: -.06em;
+  color: rgba(220,164,64,.12); -webkit-text-stroke: 1px rgba(255,202,98,.52);
+  text-shadow: 0 0 26px rgba(246,173,54,.18);
+}
+.hero__scenes::after {
+  content: '';
+  background: radial-gradient(ellipse 38% 55% at 64% 49%, #080808de, transparent),
+              linear-gradient(180deg, #080808ba, transparent 24%, #08080822 47%, var(--bg) 100%);
+}
+@keyframes hero-scene {
+  0% { opacity: 0; transform: scale(1.02) translateX(1%); }
+  7.143%, 25% { opacity: 1; }
+  32.143%, 100% { opacity: 0; transform: scale(1.12) translateX(-2%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero__scene { animation: none; background-image: none; }
+  .hero__map { opacity: 1; background-image: url('/assets/hero-map.webp'); }
 }
 
 .hero__portrait {
   position: absolute; left: 0; top: 0; bottom: 0; width: 45%;
   z-index: 2; pointer-events: none;
+  /* Keep the backing opaque so both the scenes and particles stay behind the face. */
+  background: #080808;
+  mask-image: linear-gradient(90deg, black 60%, transparent);
 }
 .hero__portrait img {
   width: 100%; height: 100%; object-fit: contain; object-position: left center;
-  transform: none;
+  opacity: var(--face-opacity, 1);
 }
 .hero__portrait::after {
   content: ''; position: absolute; inset: 0;
@@ -2128,10 +2157,23 @@ section.block {
   .venture-vision__nodes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .legacy-grid { grid-template-columns: 1fr; gap: 36px; }
   .tri { grid-template-columns: 1fr; }
-  .hero__portrait { width: 100%; opacity: 0.42; left: -10%; }
+  .hero__portrait {
+    width: 100%; --face-opacity: 0.42; left: -10%;
+    mask-image: radial-gradient(ellipse 66% 105vw at 0 57vw, black 72%, transparent);
+  }
   .hero__portrait img { object-fit: contain; object-position: left top; }
   .hero__portrait::after { background: linear-gradient(180deg, rgba(10,10,10,0.42), rgba(10,10,10,0.2) 40%, var(--bg) 92%); }
-  .hero__ghost { width: 100%; right: 0; opacity: 0.07; }
+  .hero__dust span { top: 12%; right: 12%; font-size: 26vw; }
+  .hero__scenes::after {
+    background: linear-gradient(180deg, #080808a8, transparent 17%, #08080855 32%, #08080877 52%, var(--bg) 94%);
+  }
+  .hero__city {
+    background-image: radial-gradient(ellipse 57% 18% at 50% 29%, #080808e6, transparent),
+                      url('/assets/hero-city.webp');
+    background-position: center, 79% center;
+    background-size: cover, auto 82%;
+    mask-image: linear-gradient(transparent 10%, black 25%, black 70%, transparent 88%);
+  }
   .hero__content { margin-left: 0; max-width: 100%; padding-top: 140px; }
   .pin-grid { grid-template-columns: 1fr; gap: 36px; }
   .blog-grid { grid-template-columns: 1fr; }
@@ -2187,7 +2229,7 @@ section.block {
   .promo .cu { min-width: 0; flex: 1; padding: 9px 6px; }
   .legacy h2 { font-size: clamp(30px,9vw,44px); }
   .pin-copy h2, .block__head .section-title h2 { line-height: 1.1; }
-  .hero__portrait { left: 0; opacity: 0.34; }
+  .hero__portrait { left: 0; --face-opacity: 0.34; }
   .hero__content { padding: 90px 18px 0; }
   .hero__titles { letter-spacing: 0.1em; }
 }
@@ -2220,7 +2262,7 @@ section.block {
   .footer__bar { flex-direction: column; align-items: flex-start; }
   .promo { padding: 26px 22px; }
   .pin-step span { max-width: none; }
-  .hero__portrait { opacity: 0.28; left: -8%; }
+  .hero__portrait { --face-opacity: 0.28; left: -8%; }
   .hero__content { padding: 70px 14px 0; }
   .hero__titles { font-size: 10.5px; letter-spacing: 0.06em; }
 }
