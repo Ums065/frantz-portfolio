@@ -1,13 +1,32 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useSeo } from '../hooks/useSeo'
+import { api, type PressItem } from '../lib/api'
 import { PERSON_ID, SITE_ORIGIN } from '../lib/seoIdentity'
 import {
-  GROUP_META, documentedTimeline, externalRefs, refsByGroup,
+  GROUP_META, dedupeByUrl, documentedTimeline, externalRefs,
   type ExternalRef, type RefGroup,
 } from '../lib/references'
 
 const GROUPS: RefGroup[] = ['government', 'media', 'directory']
+
+const dateText = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString('en-US', { year: 'numeric', month: 'long', ...(d ? { day: 'numeric' } : {}) })
+}
+
+const fromApi = (p: PressItem): ExternalRef => ({
+  id: p.ref_key || `press-${p.id}`,
+  group: p.ref_group as RefGroup,
+  title: p.title,
+  source: p.source_name || '',
+  dateLabel: p.date_label || (p.published_on ? dateText(p.published_on) : undefined),
+  iso: p.published_on || undefined,
+  description: p.description || '',
+  url: p.url || '',
+  cta: p.cta || 'View Original Source',
+  verified: true,
+})
 
 const sourceHost = (url: string) => {
   try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url }
@@ -16,12 +35,12 @@ const sourceHost = (url: string) => {
 function RefCard({ r }: { r: ExternalRef }) {
   return (
     <article className="platform glass ref-card reveal" id={r.id}>
-      <span className="platform__tag">{r.source}</span>
+      {r.source && <span className="platform__tag">{r.source}</span>}
       {r.dateLabel && (
         <time className="ref-card__date" dateTime={r.iso}>{r.dateLabel}</time>
       )}
       <h3>{r.title}</h3>
-      <p>{r.description}</p>
+      {r.description && <p>{r.description}</p>}
       <div className="ref-card__actions">
         <a
           className="btn btn--solid btn--sm"
@@ -41,6 +60,14 @@ function RefCard({ r }: { r: ExternalRef }) {
 
 export default function References() {
   const { hash } = useLocation()
+  /* Entries are managed in Admin → Press & Records. The bundled list is what shows until
+     they arrive, and what stays if the API cannot be reached. */
+  const [refs, setRefs] = useState<ExternalRef[]>(externalRefs)
+  useEffect(() => {
+    api.get<{ items: PressItem[] }>('references')
+      .then((d) => { if (Array.isArray(d.items)) setRefs(dedupeByUrl(d.items.map(fromApi))) })
+      .catch(() => {})
+  }, [])
 
   useSeo({
     title: 'Press, Recognition & Public Records',
@@ -55,7 +82,7 @@ export default function References() {
       about: { '@id': PERSON_ID },
       mainEntity: {
         '@type': 'ItemList',
-        itemListElement: externalRefs.map((r, i) => ({
+        itemListElement: refs.map((r, i) => ({
           '@type': 'ListItem',
           position: i + 1,
           name: r.title,
@@ -73,7 +100,7 @@ export default function References() {
     }
   }, [hash])
 
-  const timeline = [...documentedTimeline].sort((a, b) => a.iso.localeCompare(b.iso))
+  const timeline = documentedTimeline.filter((t) => refs.some((r) => r.id === t.ref)).sort((a, b) => a.iso.localeCompare(b.iso))
 
   return (
     <main className="page">
@@ -122,7 +149,7 @@ export default function References() {
                 <p className="sub">{GROUP_META[g].sub}</p>
               </div>
               <div className="platform-grid ref-grid">
-                {refsByGroup(g).map((r) => <RefCard key={r.id} r={r} />)}
+                {refs.filter((r) => r.group === g).map((r) => <RefCard key={r.id} r={r} />)}
               </div>
             </div>
           </section>

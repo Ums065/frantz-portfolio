@@ -333,6 +333,15 @@ export interface PressItem {
   source_name: string | null
   sort_order?: number
   is_active?: number
+  /* Press & Records page (/references): '' means not listed there. */
+  ref_group?: string
+  ref_order?: number
+  ref_key?: string | null
+  description?: string | null
+  published_on?: string | null
+  date_label?: string | null
+  cta?: string | null
+  show_home?: number
 }
 export interface PartnerImpact {
   value: string

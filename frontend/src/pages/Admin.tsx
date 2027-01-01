@@ -90,7 +90,7 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { key: 'testimonials', label: 'Testimonials' },
     { key: 'media', label: 'Media Library' },
     { key: 'gallery', label: 'Gallery' },
-    { key: 'press', label: 'Press / Featured' },
+    { key: 'press', label: 'Press & Records' },
     { key: 'photos', label: 'Photos & Image Library' },
   ] },
   { group: 'Engagement', items: [

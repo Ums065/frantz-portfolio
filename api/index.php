@@ -445,6 +445,9 @@ try {
         case $key === 'GET press': {
             json(['items' => press_public_items()]);
         }
+        case $key === 'GET references': {
+            json(['items' => press_public_references()]);
+        }
 
         case $key === 'GET events': {
             events_ensure_schema();
@@ -4997,40 +5000,41 @@ Organization: " . ($organization !== '' ? $organization : '?') . "
         /* ---------------- ADMIN: PRESS / FEATURED MEDIA ---------------- */
         case $key === 'GET admin/press': {
             require_admin(); press_ensure_schema();
-            json(['items' => db()->query('SELECT id, kind, title, url, thumbnail_url, source_name, sort_order, is_active FROM press_items ORDER BY sort_order ASC, id DESC')->fetchAll() ?: []]);
+            json(['items' => db()->query('SELECT id, ref_key, ref_order, ' . implode(', ', PRESS_COLUMNS) . ' FROM press_items ORDER BY sort_order ASC, id DESC')->fetchAll() ?: []]);
         }
         case $key === 'POST admin/press/resolve': {
             require_admin();
             json(press_resolve((string) field(body(), 'url')));
         }
+        // Save the order of one /references section (ids, first = top).
+        case $key === 'POST admin/press/reorder': {
+            require_admin(); press_ensure_schema();
+            $ids = body()['ids'] ?? null;
+            if (!is_array($ids) || !$ids) json(['error' => 'Nothing to reorder.'], 422);
+            $stmt = db()->prepare('UPDATE press_items SET ref_order = ? WHERE id = ?');
+            foreach (array_values($ids) as $i => $id) $stmt->execute([($i + 1) * 10, (int) $id]);
+            json(['message' => 'Order saved.']);
+        }
         case $key === 'POST admin/press': {
             require_admin(); press_ensure_schema();
-            $b = body();
-            $title = mb_substr(trim((string) field($b, 'title')), 0, 200);
-            if ($title === '') json(['error' => 'Title is required.'], 422);
-            $stmt = db()->prepare('INSERT INTO press_items (kind, title, url, thumbnail_url, source_name, sort_order, is_active) VALUES (?,?,?,?,?,?,?)');
-            $stmt->execute([
-                mb_substr(trim((string) field($b, 'kind')) ?: 'website', 0, 20), $title,
-                mb_substr(trim((string) field($b, 'url')), 0, 500) ?: null,
-                mb_substr(trim((string) field($b, 'thumbnail_url')), 0, 500) ?: null,
-                mb_substr(trim((string) field($b, 'source_name')), 0, 120) ?: null,
-                (int) ($b['sort_order'] ?? 0), empty($b['is_active']) ? 0 : 1,
-            ]);
+            $values = press_input(body());
+            $values[] = press_top_order($values[7]);
+            $cols = array_merge(PRESS_COLUMNS, ['ref_order']);
+            $stmt = db()->prepare('INSERT INTO press_items (' . implode(', ', $cols) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')');
+            $stmt->execute($values);
             json(['id' => (int) db()->lastInsertId(), 'message' => 'Press item added.'], 201);
         }
         case $method === 'PUT' && preg_match('#^admin/press/(\d+)$#', $route, $m) === 1: {
             require_admin(); press_ensure_schema();
-            $b = body();
-            $title = mb_substr(trim((string) field($b, 'title')), 0, 200);
-            if ($title === '') json(['error' => 'Title is required.'], 422);
-            $stmt = db()->prepare('UPDATE press_items SET kind=?, title=?, url=?, thumbnail_url=?, source_name=?, sort_order=?, is_active=? WHERE id=?');
-            $stmt->execute([
-                mb_substr(trim((string) field($b, 'kind')) ?: 'website', 0, 20), $title,
-                mb_substr(trim((string) field($b, 'url')), 0, 500) ?: null,
-                mb_substr(trim((string) field($b, 'thumbnail_url')), 0, 500) ?: null,
-                mb_substr(trim((string) field($b, 'source_name')), 0, 120) ?: null,
-                (int) ($b['sort_order'] ?? 0), empty($b['is_active']) ? 0 : 1, (int) $m[1],
-            ]);
+            $values = press_input(body());
+            $old = db()->prepare('SELECT ref_group, ref_order FROM press_items WHERE id = ?');
+            $old->execute([(int) $m[1]]);
+            $row = $old->fetch();
+            if (!$row) json(['error' => 'Press item not found.'], 404);
+            // Moving to another section puts it at the top there; otherwise keep its place.
+            $values[] = $row['ref_group'] === $values[7] ? (int) $row['ref_order'] : press_top_order($values[7]);
+            $values[] = (int) $m[1];
+            db()->prepare('UPDATE press_items SET ' . implode('=?, ', PRESS_COLUMNS) . '=?, ref_order=? WHERE id=?')->execute($values);
             json(['message' => 'Press item updated.']);
         }
         case $method === 'DELETE' && preg_match('#^admin/press/(\d+)$#', $route, $m) === 1: {

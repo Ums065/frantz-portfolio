@@ -131,7 +131,7 @@ function ensure_session_version_column(): void
  * request after a deploy, db_auto_migrate() notices the stored version is behind
  * and runs every *_ensure_schema() once; afterwards it's a single cheap SELECT.
  */
-const APP_SCHEMA_VERSION = 20261211; // yyyymmdd + seq — raise on each schema change
+const APP_SCHEMA_VERSION = 20270101; // yyyymmdd + seq — raise on each schema change
 
 /**
  * One-shot, version-gated auto-migration. Runs on app bootstrap: if the DB's
@@ -167,7 +167,7 @@ function db_auto_migrate(): void
                     'ecosystem_ensure_schema', 'ecosystem_shared_ensure_schema', 'referral_ensure_schema',
                     'mail_queue_ensure_schema', 'password_reset_ensure_schema', 'research_ensure_schema',
                     'sponsor_jobs_ensure_schema', 'events_ensure_schema', 'fellow_ops_ensure_schema',
-                    'donations_ensure_schema', 'fellow_school_calls_ensure_schema', 'post_engagement_ensure_schema', 'post_shares_ensure_schema', 'careers_ensure_schema', 'posts_ensure_schema', 'awards_ensure_schema', 'media_handoff_20261204_seed', 'images_ensure_schema', 'images_backfill_uploads',
+                    'donations_ensure_schema', 'fellow_school_calls_ensure_schema', 'post_engagement_ensure_schema', 'post_shares_ensure_schema', 'careers_ensure_schema', 'posts_ensure_schema', 'awards_ensure_schema', 'media_handoff_20261204_seed', 'images_ensure_schema', 'images_backfill_uploads', 'press_ensure_schema',
                 ] as $fn) {
                     if (function_exists($fn)) {
                         try { $fn(); } catch (Throwable $e) { if (app_debug()) error_log("db_auto_migrate $fn: " . $e->getMessage()); }
@@ -7389,8 +7389,95 @@ function press_ensure_schema(): void
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
         );
+        /* Columns for the /references page: one library feeds both the home popup and that page. */
+        $have = array_column(db()->query('SHOW COLUMNS FROM press_items')->fetchAll(), 'Field');
+        $add = [
+            'ref_group'    => "VARCHAR(20) NOT NULL DEFAULT ''",
+            'ref_order'    => 'INT NOT NULL DEFAULT 0',
+            'ref_key'      => 'VARCHAR(80) DEFAULT NULL',
+            'description'  => 'TEXT DEFAULT NULL',
+            'published_on' => 'VARCHAR(10) DEFAULT NULL',
+            'date_label'   => 'VARCHAR(120) DEFAULT NULL',
+            'cta'          => 'VARCHAR(60) DEFAULT NULL',
+            'show_home'    => 'TINYINT(1) NOT NULL DEFAULT 1',
+        ];
+        foreach ($add as $col => $def) {
+            if (!in_array($col, $have, true)) db()->exec("ALTER TABLE press_items ADD COLUMN $col $def");
+        }
+        press_seed_references();
     } catch (Throwable $e) { if (app_debug()) error_log('press_ensure_schema: ' . $e->getMessage()); }
     $ready = true;
+}
+
+/** One-time move of the /references page into press_items. Runs once, so entries the
+ *  admin later deletes or edits are never brought back. */
+function press_seed_references(): void
+{
+    $pdo = db();
+    $pdo->exec("CREATE TABLE IF NOT EXISTS app_meta (meta_key VARCHAR(64) NOT NULL PRIMARY KEY, meta_value VARCHAR(255) DEFAULT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    if ($pdo->query("SELECT 1 FROM app_meta WHERE meta_key = 'references_seeded'")->fetchColumn()) return;
+    if (!$pdo->query("SELECT GET_LOCK('fc_refs_seed', 5)")->fetchColumn()) return;
+    try {
+        if ($pdo->query("SELECT 1 FROM app_meta WHERE meta_key = 'references_seeded'")->fetchColumn()) return;
+        $pdo->beginTransaction();
+        // Articles already added in admin are published coverage: list them under Media.
+        $pdo->exec("UPDATE press_items SET ref_group = 'media' WHERE ref_group = '' AND is_active = 1 AND kind IN ('website','youtube')");
+        $ins = $pdo->prepare('INSERT INTO press_items (kind, ref_key, ref_group, title, source_name, date_label, published_on, description, url, cta, ref_order, show_home, is_active) VALUES (\'website\',?,?,?,?,?,?,?,?,?,?,0,1)');
+        $dup = $pdo->prepare('SELECT 1 FROM press_items WHERE url = ?');
+        foreach (require __DIR__ . '/references_seed.php' as $r) {
+            $dup->execute([$r[7]]);
+            if ($dup->fetchColumn()) continue;
+            $ins->execute(array_map(static fn($v) => $v === '' ? null : $v, $r));
+        }
+        $pdo->exec("INSERT INTO app_meta (meta_key, meta_value) VALUES ('references_seeded', '1')");
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    } finally {
+        $pdo->query("SELECT RELEASE_LOCK('fc_refs_seed')");
+    }
+}
+
+/** Public entries for the /references page, in the admin's chosen order. */
+function press_public_references(): array
+{
+    press_ensure_schema();
+    return db()->query(
+        "SELECT id, ref_key, ref_group, title, url, source_name, description, published_on, date_label, cta
+         FROM press_items WHERE is_active = 1 AND ref_group <> '' ORDER BY ref_order ASC, published_on DESC, id DESC"
+    )->fetchAll() ?: [];
+}
+
+/** Validated column values from an admin save, in the order of PRESS_COLUMNS. */
+function press_input(array $b): array
+{
+    $text = static fn(string $k, int $max) => mb_substr(trim(field($b, $k)), 0, $max) ?: null;
+    $title = (string) $text('title', 200);
+    if ($title === '') json(['error' => 'Title is required.'], 422);
+    $url = (string) $text('url', 500);
+    if ($url !== '' && !preg_match('~^(https?://|/)~i', $url)) json(['error' => 'The link must start with http:// or https://'], 422);
+    $group = field($b, 'ref_group');
+    if (!in_array($group, ['government', 'media', 'directory'], true)) $group = '';
+    if ($group !== '' && $url === '') json(['error' => 'Press & Records entries need a link to the original source.'], 422);
+    $date = (string) $text('published_on', 10);
+    if ($date !== '' && !preg_match('/^\d{4}-\d{2}(-\d{2})?$/', $date)) json(['error' => 'Date must look like 2026-12-31.'], 422);
+    return [
+        $text('kind', 20) ?? 'website', $title, $url ?: null, $text('thumbnail_url', 500), $text('source_name', 120),
+        (int) ($b['sort_order'] ?? 0), empty($b['is_active']) ? 0 : 1,
+        $group, $text('description', 2000), $date ?: null, $text('date_label', 120), $text('cta', 60),
+        empty($b['show_home']) ? 0 : 1,
+    ];
+}
+const PRESS_COLUMNS = ['kind', 'title', 'url', 'thumbnail_url', 'source_name', 'sort_order', 'is_active',
+    'ref_group', 'description', 'published_on', 'date_label', 'cta', 'show_home'];
+
+/** Position for an entry that has just joined a section: the top of it. */
+function press_top_order(string $group): int
+{
+    $q = db()->prepare('SELECT COALESCE(MIN(ref_order), 10) - 10 FROM press_items WHERE ref_group = ?');
+    $q->execute([$group]);
+    return (int) $q->fetchColumn();
 }
 
 /** Extract a YouTube video id from any common YouTube URL form. */
@@ -7405,7 +7492,7 @@ function press_youtube_id(string $url): ?string
 function press_resolve(string $url): array
 {
     $url = trim($url);
-    $out = ['kind' => 'website', 'thumbnail' => '', 'title' => '', 'source' => ''];
+    $out = ['kind' => 'website', 'thumbnail' => '', 'title' => '', 'source' => '', 'description' => '', 'date' => ''];
     if ($url === '') return $out;
 
     $host = strtolower((string) parse_url($url, PHP_URL_HOST));
@@ -7434,6 +7521,12 @@ function press_resolve(string $url): array
                     $out['title'] = html_entity_decode($t[1], ENT_QUOTES);
                 } elseif (preg_match('/<title[^>]*>([^<]+)<\/title>/i', $html, $t)) {
                     $out['title'] = trim(html_entity_decode($t[1], ENT_QUOTES));
+                }
+                if (preg_match('/<meta[^>]+(?:property|name)=["\'](?:og:)?description["\'][^>]+content="([^"]*)"/i', $html, $d)) {
+                    $out['description'] = trim(html_entity_decode($d[1], ENT_QUOTES));
+                }
+                if (preg_match('/(?:article:published_time["\'][^>]+content=["\']|"datePublished"\s*:\s*")(\d{4}-\d{2}-\d{2})/i', $html, $p)) {
+                    $out['date'] = $p[1];
                 }
             }
         } catch (Throwable $e) { if (app_debug()) error_log('press_resolve scrape: ' . $e->getMessage()); }
@@ -7469,7 +7562,7 @@ function press_public_items(): array
 {
     press_ensure_schema();
     return db()->query(
-        "SELECT id, kind, title, url, thumbnail_url, source_name FROM press_items WHERE is_active = 1 ORDER BY sort_order ASC, id DESC"
+        "SELECT id, kind, title, url, thumbnail_url, source_name FROM press_items WHERE is_active = 1 AND show_home = 1 ORDER BY sort_order ASC, id DESC"
     )->fetchAll() ?: [];
 }
 
